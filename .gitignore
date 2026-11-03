@@ -63,8 +63,15 @@ Thumbs.db
 # Publication staging workspaces
 .clean_publication_workspace/
 
+# Local experimental TLA+/TLC workspace
+/experiments/tla/
+/states/
+
+# Local supervisor and background logs
+supervisor.log
+*.log
+
 # Internal agentic framework and routing
 .agents/
 AGENTS.md
-
 
