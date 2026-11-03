@@ -242,7 +242,7 @@ XoXLang maintains a strict separation between two orthogonal algebraic systems:
 
 ## 12. Current validation evidence
 
-- **Test Suite**: `tests/test_core_semantics.py`, `tests/test_identity_adversarial.py`
+- **Test Suite**: `tests/test_core_semantics.py`, `tests/safe/test_identity_adversarial.py`
   - **Normal Tests**: All core classifier and identity tests pass.
   - **Adversarial Stress Tests**: Verified against permutation invariance, scale up to 10,000 worlds, definedness priority, duplicate handling, custom equivalence, capability tokens, and correlation boundaries.
 - **Alignment Audit**: Verified `ALIGNED` under task `XOX_FINAL_CANONICAL_SPEC_CONSOLIDATION_001` with zero semantic deviations.

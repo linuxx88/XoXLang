@@ -16,6 +16,16 @@ from experimental.safe.authority import (
     resolve_unwrap_or,
     resolve_xen_ignore,
 )
+from experimental.safe.execution_grant import CommittedExecution
+from experimental.safe.commit_authority import (
+    CommitAuthority,
+    CommitOutcome,
+    CommitState,
+    MinimalTwoPhaseCommitAuthority,
+    WALEntryStatus,
+    WALRecord,
+    WriteAheadLog,
+)
 
 __all__ = [
     "WorldStateAuthority",
@@ -24,4 +34,12 @@ __all__ = [
     "ResolutionToken",
     "resolve_unwrap_or",
     "resolve_xen_ignore",
+    "CommittedExecution",
+    "CommitAuthority",
+    "CommitOutcome",
+    "CommitState",
+    "MinimalTwoPhaseCommitAuthority",
+    "WALEntryStatus",
+    "WALRecord",
+    "WriteAheadLog",
 ]
