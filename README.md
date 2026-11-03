@@ -146,6 +146,22 @@ XoXLang enforces a strict tripartite architectural structure:
 - **Language Core S1 (`xoxlang/`) — Status: `DESIGN_FREEZE`**: The minimal executable True/False/Unknown language (Strong Kleene $K_3$, strict Bool/XoX type isolation, mandatory `xen:`, `xox()`, `unwrap_or()`, anti-coercion, deterministic evaluation) is autonomous and frozen.
 - **Epistemic Model S1 (`xoxlang.core_semantics`, `xoxlang.identity`) — Status: `ACTIVE`**: The official companion model of fact identity, multi-world definedness, and causal provenance remains actively developed without freezing.
 - **SAFE Layer O0 (`experimental/safe/`) — Status: `EXPERIMENTAL`**: Operational decision-authority governance and resolution token validation.
+- **Formal Verification & SAFE Layer Proofs (`docs/formal_verification/`)**: Exhaustive mechanical verification with TLA+/TLC of the Alpha-Omega local epistemic capability gate, synchronous purging, and adversarial mutation suite (see [Alpha-Omega Execution Grants](docs/formal_verification/ALPHA_OMEGA_EXECUTION_GRANTS.md)).
+
+---
+
+## Human–AI Collaboration & Attribution
+
+XoXLang is a **human–AI collaborative research project under mechanical verification**, founded and directed by **linuxx88**.
+
+- **linuxx88**: original concept, research direction, hypothesis selection, experimental authorization, and final decisions.
+- **ChatGPT (OpenAI)**: research architecture, structured campaign design, adversarial analysis, technical review, and methodological continuity.
+- **Gemini through Antigravity (Google)**: TLA+ formalization support, local technical execution, model-checking workflows, and structured experimental reporting.
+- **TLA+/TLC**: mechanical state-space exploration and counterexample generation.
+
+These contributions form an iterative hybrid workflow: human direction establishes the questions and decision authority; AI collaborators help formalize, implement, criticize, and test candidate ideas; and mechanical verification checks the resulting finite models without deference to any participant.
+
+This attribution is descriptive and non-normative; it does not alter XoXLang's semantic authorities or governance rules.
 
 ### License
 
