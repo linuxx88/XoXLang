@@ -131,10 +131,16 @@ print(python_code)
 
 ## Testing
 
-Run the complete test suite:
+Run the complete core test suite (588 tests):
 
 ```bash
 python3 -m unittest discover -s tests
+```
+
+Run the V2.1 quasicrystals experimental test suite (28 complementary tests):
+
+```bash
+python3 -m unittest discover -s experiments/quasicrystals/tests
 ```
 
 ---
@@ -147,6 +153,7 @@ XoXLang enforces a strict tripartite architectural structure:
 - **Epistemic Model S1 (`xoxlang.core_semantics`, `xoxlang.identity`) — Status: `ACTIVE`**: The official companion model of fact identity, multi-world definedness, and causal provenance remains actively developed without freezing.
 - **SAFE Layer O0 (`experimental/safe/`) — Status: `EXPERIMENTAL`**: Operational decision-authority governance and resolution token validation.
 - **Formal Verification & SAFE Layer Proofs (`docs/formal_verification/`)**: Exhaustive mechanical verification with TLA+/TLC of the Alpha-Omega local epistemic capability gate, synchronous purging, and adversarial mutation suite (see [Alpha-Omega Execution Grants](docs/formal_verification/ALPHA_OMEGA_EXECUTION_GRANTS.md)).
+- **Research & Validation (V2.1 Quasicrystals)**: Isolated empirical benchmark suite comparing Classic Binary, Structured Sentinels, and Native XoXLang over 1D Fibonacci and 2D Penrose P3 tilings, including $K_3$ composition and fail-closed contradiction isolation (see [Quasicrystals Experiment](experiments/quasicrystals/README.md) and [Experimental Report V2.1](experiments/quasicrystals/EXPERIMENTAL_REPORT_V2_1.md)).
 
 ---
 
