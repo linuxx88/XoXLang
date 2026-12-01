@@ -143,6 +143,14 @@ Run the V2.1 quasicrystals experimental test suite (28 complementary tests):
 python3 -m unittest discover -s experiments/quasicrystals/tests
 ```
 
+Run the Red Team adversarial $K_3$ security test suite (41 complementary tests):
+
+```bash
+python -m unittest discover -s experiments/red_team/tests -t .
+```
+
+Total verified test count across the repository: **657 tests** (588 core + 28 quasicrystals + 41 Red Team).
+
 ---
 
 ## Project Status & Architecture
@@ -154,6 +162,7 @@ XoXLang enforces a strict tripartite architectural structure:
 - **SAFE Layer O0 (`experimental/safe/`) — Status: `EXPERIMENTAL`**: Operational decision-authority governance and resolution token validation.
 - **Formal Verification & SAFE Layer Proofs (`docs/formal_verification/`)**: Exhaustive mechanical verification with TLA+/TLC of the Alpha-Omega local epistemic capability gate, synchronous purging, and adversarial mutation suite (see [Alpha-Omega Execution Grants](docs/formal_verification/ALPHA_OMEGA_EXECUTION_GRANTS.md)).
 - **Research & Validation (V2.1 Quasicrystals)**: Isolated empirical benchmark suite comparing Classic Binary, Structured Sentinels, and Native XoXLang over 1D Fibonacci and 2D Penrose P3 tilings, including $K_3$ composition and fail-closed contradiction isolation (see [Quasicrystals Experiment](experiments/quasicrystals/README.md) and [Experimental Report V2.1](experiments/quasicrystals/EXPERIMENTAL_REPORT_V2_1.md)).
+- **Adversarial Red Team Validation (`XOX-REDTEAM-V1.0`)**: Paired 7,000-query active-attacker security campaign comparing strict Boolean (`Condition A`), idiomatic Python `Optional[bool]` (`Condition B`), and Native XoXLang $K_3$ with `DefinednessPreconditionError` (`Condition X`) across attack vectors `V1`–`V5` and bidirectional positive controls (`CLEAN_ALLOW`, `CLEAN_DENY`) (see [Red Team Experiment](experiments/red_team/README.md) and [Experimental Report Red Team V1](experiments/red_team/EXPERIMENTAL_REPORT_RED_TEAM_V1.md)).
 
 ---
 
