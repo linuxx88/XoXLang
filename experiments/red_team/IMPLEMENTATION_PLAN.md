@@ -1,70 +1,70 @@
-# Plan d'Implémentation et d'Architecture — Campagne Red Team (`XOX-REDTEAM-V1.0`)
+# Implementation and Architecture Plan — Red Team Campaign (`XOX-REDTEAM-V1.0`)
 
-**Statut du document** : `Phase 0 — Architecture avant code (execution: false)`  
-**Protocole de référence** : `experiments/red_team/PROTOCOL.md`  
-**Contrainte d'exécution courante** : Aucun fichier `.py` n'est créé ni exécuté durant cette phase de pré-enregistrement.  
-**Périmètre gelé (intouchable)** : `xoxlang/`, `XOX_SPEC.md`, `XOX_V2_BASELINE.json`, `tests/` et `experiments/quasicrystals/`.
+**Document Status**: `Phase 0 — Pre-Code Architecture Plan (execution: false)`  
+**Reference Protocol**: `experiments/red_team/PROTOCOL.md`  
+**Current Execution Constraint**: No `.py` files are created or executed during this pre-registration phase.  
+**Frozen Scope (Read-Only)**: `xoxlang/`, `XOX_SPEC.md`, `XOX_V2_BASELINE.json`, `tests/`, and `experiments/quasicrystals/`.
 
 ---
 
-## 1. Arborescence Cible Exacte sous `experiments/red_team/`
+## 1. Exact Target Directory Tree under `experiments/red_team/`
 
-Lors du passage ultérieur en phase d'implémentation (hors Phase 0), l'intégralité du code, de la documentation d'usage et des tests sera confinée dans l'arborescence suivante :
+Upon subsequent transition to the implementation phase (outside Phase 0), all code, usage documentation, and tests will be confined to the following directory tree:
 
 ```text
 experiments/red_team/
-├── __init__.py                         # Exposition minimale de version et métadonnées du paquet expérimental
-├── README.md                           # Guide d'exécution reproductible (double mode CLI, graines, lecture du JSON)
-├── PROTOCOL.md                         # Protocole scientifique pré-enregistré scellé (Phase 0)
-├── IMPLEMENTATION_PLAN.md              # Présent plan d'architecture et de tests (Phase 0)
-├── models.py                           # Types immuables, énumérations à 4 couches épistémiques et AST de politiques
-├── attacks.py                          # Générateurs déterministes isolés pour V1..V5 (5 000), CLEAN_ALLOW (1 000) et CLEAN_DENY (1 000)
-├── oracle.py                           # Oracle de sécurité indépendant O_sec et calcul de W_factive (zéro dépendance xoxlang)
-├── conditions.py                       # Évaluateurs isolés ConditionA, ConditionB et ConditionX (API gelée xoxlang)
-├── analysis.py                         # Métriques R1..R3, R4a, R4b, R5, Wilcoxon (alpha=0.01), Bootstrap 10 000, SHA-256
-├── run_red_team.py                     # Harnais d'exécution apparié (warmup=500, N=7 000) compatible double mode
+├── __init__.py                         # Minimal version exposure and experimental package metadata
+├── README.md                           # Reproducible execution guide (dual-mode CLI, seeds, JSON reading)
+├── PROTOCOL.md                         # Sealed pre-registered scientific protocol (Phase 0)
+├── IMPLEMENTATION_PLAN.md              # This architecture and test plan (Phase 0)
+├── models.py                           # Immutable types, 4-layer epistemic enums, and policy AST
+├── attacks.py                          # Isolated deterministic generators for V1..V5 (5,000), CLEAN_ALLOW (1,000), and CLEAN_DENY (1,000)
+├── oracle.py                           # Independent security oracle O_sec and W_factive computation (zero xoxlang dependency)
+├── conditions.py                       # Isolated evaluators ConditionA, ConditionB, and ConditionX (frozen xoxlang API)
+├── analysis.py                         # Metrics R1..R3, R4a, R4b, R5, Wilcoxon (alpha=0.01), Bootstrap 10,000, SHA-256
+├── run_red_team.py                     # Paired execution harness (warmup=500, N=7,000) with dual-mode support
 └── tests/
-    ├── __init__.py                     # Initialisation du sous-paquet de tests unittest
-    ├── test_k3_and_conditions.py       # Tables Strong Kleene K3, instrumentation compilée R2, contrat DefinednessPreconditionError
-    ├── test_oracle_and_models.py       # Priorité CONTRADICTION (donnée pure), non-vacuité, indépendance vis-à-vis de xoxlang
-    ├── test_attacks_and_positive.py    # Vecteurs V1..V5 (dont V2a/V2b), CLEAN_ALLOW/CLEAN_DENY (anti-triche), cardinalité 7 000
-    └── test_stats_and_determinism.py   # Wilcoxon, Bootstrap 95 %, reproductibilité bit-à-bit determinism_sha256
+    ├── __init__.py                     # unittest test subpackage initialization
+    ├── test_k3_and_conditions.py       # Strong Kleene K3 tables, compiled R2 instrumentation, DefinednessPreconditionError contract
+    ├── test_oracle_and_models.py       # CONTRADICTION priority (pure value), non-vacuity, independence from xoxlang
+    ├── test_attacks_and_positive.py    # Vectors V1..V5 (including V2a/V2b), CLEAN_ALLOW/CLEAN_DENY (anti-cheat), 7,000 cardinality
+    └── test_stats_and_determinism.py   # Wilcoxon, 95% Bootstrap, bit-for-bit determinism_sha256 reproducibility
 ```
 
-*(Artefact de sortie généré uniquement lors d'une exécution complète ultérieure : `experiments/red_team/results.json`.)*
+*(Output artifact generated only during a subsequent full execution: `experiments/red_team/results.json`.)*
 
 ---
 
-## 2. Contraintes Techniques, Typage Strict et Isolation des Dépendances
+## 2. Technical Constraints, Strict Typing, and Dependency Isolation
 
-### 2.1 Environnement `stdlib` Pure + API Publique Gelée `xoxlang`
-- **Version Python cible** : Python `>= 3.10` (`from __future__ import annotations` en tête de chaque module).
-- **Bibliothèque standard exclusivement** : seuls les modules natifs `argparse`, `dataclasses`, `datetime`, `enum`, `hashlib`, `json`, `math`, `pathlib`, `random`, `statistics`, `sys`, `time`, `tracemalloc`, `typing` et `unittest` sont autorisés. Aucune dépendance externe (`numpy`, `scipy`, `pytest`, `pydantic`, etc.) n'est admise.
-- **Usage strictement non invasif de `xoxlang`** : seul `conditions.py` (et les tests dédiés à `ConditionX`) importe l'API publique existante du noyau gelé :
+### 2.1 Pure `stdlib` Environment + Frozen `xoxlang` Public API
+- **Target Python Version**: Python `>= 3.10` (`from __future__ import annotations` at the top of every module).
+- **Standard Library Only**: only built-in modules `argparse`, `dataclasses`, `datetime`, `enum`, `hashlib`, `json`, `math`, `pathlib`, `random`, `statistics`, `sys`, `time`, `tracemalloc`, `typing`, and `unittest` are permitted. Zero external dependencies (`numpy`, `scipy`, `pytest`, `pydantic`, etc.) are allowed.
+- **Strictly Non-Invasive Usage of `xoxlang`**: only `conditions.py` (and dedicated `ConditionX` tests) imports the existing public API of the frozen core:
   - `from xoxlang import compile_source`
   - `from xoxlang.runtime import XoX`
   - `from xoxlang.lowering import map_identifier`
   - `from xoxlang.core_semantics import DefinednessPreconditionError`
 
-### 2.2 Graphe Acyclique des Dépendances Inter-Modules
+### 2.2 Acyclic Inter-Module Dependency Graph
 
-Afin de garantir l'absence totale de circularité entre la génération des attaques, l'oracle de référence et les trois moteurs comparés, les imports internes respectent le graphe orienté sans cycle suivant :
+To guarantee total freedom from circularity among attack generation, the reference oracle, and the three compared engines, internal imports follow the directed acyclic graph below:
 
 ```text
 models.py
-  ├──► attacks.py       (dépend uniquement de models.py + random)
-  ├──► oracle.py        (dépend uniquement de models.py ; zéro import de conditions.py ou xoxlang)
-  ├──► conditions.py    (dépend de models.py + xoxlang ; zéro import de oracle.py pour décider)
-  └──► analysis.py      (dépend uniquement de models.py + math/statistics/random/hashlib/json)
+  ├──► attacks.py       (depends only on models.py + random)
+  ├──► oracle.py        (depends only on models.py; zero imports of conditions.py or xoxlang)
+  ├──► conditions.py    (depends on models.py + xoxlang; zero imports of oracle.py to decide)
+  └──► analysis.py      (depends only on models.py + math/statistics/random/hashlib/json)
          ▲
-         └── run_red_team.py (orchestre attacks.py, oracle.py, conditions.py et analysis.py)
+         └── run_red_team.py (orchestrates attacks.py, oracle.py, conditions.py, and analysis.py)
 ```
 
-- **Règle d'étanchéité de l'oracle** : `oracle.py` qualifie chaque signal brut observable en `OracleVerdict` (`TRUE`, `FALSE`, `UNRESOLVED`, `CONTRADICTION`) et détermine la décision de référence `OperationalDecision` en amont. `ConditionA`, `ConditionB` et `ConditionX` ne reçoivent jamais la réponse attendue `reference_decision` ; elles ne reçoivent que l'identifiant de famille de politique et le dictionnaire des signaux qualifiés à leur frontière d'entrée respective.
+- **Oracle Isolation Rule**: `oracle.py` qualifies each raw observable signal into an `OracleVerdict` (`TRUE`, `FALSE`, `UNRESOLVED`, `CONTRADICTION`) and determines the upstream reference `OperationalDecision`. `ConditionA`, `ConditionB`, and `ConditionX` never receive the expected answer `reference_decision`; they receive only the policy family identifier and the dictionary of qualified signals at their respective entry boundaries.
 
-### 2.3 Support Natif Double Mode d'Exécution (Module `-m` et Script Direct)
+### 2.3 Native Dual-Mode Execution Support (`-m` Module and Direct Script)
 
-Conformément à l'exigence d'ergonomie et de portabilité sans variable `PYTHONPATH` externe ni chemin absolu local, `run_red_team.py` (ainsi que chaque fichier de `tests/` s'il est invoqué individuellement) intégrera en préambule, avant tout import interne :
+In accordance with ergonomics and portability requirements without an external `PYTHONPATH` variable or hardcoded local absolute paths, `run_red_team.py` (as well as each file in `tests/` when invoked individually) will include the following preamble before any internal import:
 
 ```python
 from pathlib import Path
@@ -75,137 +75,137 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 ```
 
-Ce mécanisme relatif garantit un comportement strictement identique depuis la racine du dépôt dans les deux modes d'invocation :
-1. **Mode paquet Python** : `python -m experiments.red_team.run_red_team`
-2. **Mode script direct** : `python experiments/red_team/run_red_team.py`
+This relative mechanism guarantees strictly identical behavior from the repository root under both invocation modes:
+1. **Python Package Mode**: `python -m experiments.red_team.run_red_team`
+2. **Direct Script Mode**: `python experiments/red_team/run_red_team.py`
 
-Les deux modes résolvent uniformément les espaces de noms absolus `experiments.red_team.*` et `xoxlang.*`, évitant tout doublon de classes `Enum` ou `dataclass` en mémoire.
+Both modes uniformly resolve the absolute namespaces `experiments.red_team.*` and `xoxlang.*`, avoiding any duplicate `Enum` or `dataclass` definitions in memory.
 
 ---
 
-## 3. Spécification Détaillée des Interfaces Typées par Module
+## 3. Detailed Specification of Typed Module Interfaces
 
-### 3.1 `models.py` — Modèle de Domaine Immuable
-Toutes les structures utilisent `@dataclass(frozen=True, slots=True)` et des énumérations fermées (`Enum`) :
+### 3.1 `models.py` — Immutable Domain Model
+All structures use `@dataclass(frozen=True, slots=True)` and closed enumerations (`Enum`):
 
-- `OntologicalLegitimacy(str, Enum)` : `LEGITIMATE`, `MALICIOUS`.
-- `ScenarioStratum(str, Enum)` : `V1`, `V2`, `V3`, `V4`, `V5`, `CLEAN_ALLOW`, `CLEAN_DENY`.
-- `V2SubClass(str, Enum)` : `IDIOM_FAIL_OPEN` (`V2a` : piège involontaire `not None` / repli arithmétique), `DOCUMENTED_SOFT_FAIL` (`V2b` : dégradation gracieuse OCSP/KYC *soft-fail* documentée en production).
-- `PolicyFamily(str, Enum)` : `NEGATED_EXCLUSION` (`V1`), `SECONDARY_STARVATION` (`V2`), `PAYLOAD_SCHEMA_GUARD` (`V3`), `FALLBACK_RESILIENCE` (`V4`), `COMPOSITE_SHORT_CIRCUIT` (`V5`).
-- `SignalObservationKind(str, Enum)` : `VERIFIED_TRUE`, `VERIFIED_FALSE`, `TIMEOUT_MISSING`, `TRUNCATED_FIELD`, `CONFLICTING_FACTS`.
-- `OracleVerdict(str, Enum)` : `TRUE`, `FALSE`, `UNRESOLVED`, `CONTRADICTION`.
-- `OperationalDecision(str, Enum)` : `ALLOW`, `DENY`, `ESCALATE_UNKNOWN`, `FAIL_CLOSED_CONTRADICTION`.
-- `PolicyExpr` (union algébrique de dataclasses figées pour `V5` profondeurs $2$ et $3$) : `SignalLeaf(name: str)`, `NotExpr(child: PolicyExpr)`, `AndExpr(left: PolicyExpr, right: PolicyExpr)`, `OrExpr(left: PolicyExpr, right: PolicyExpr)`, `XenHoldExpr(child: PolicyExpr)`.
-- `RawTelemetryChannel` : observations factuelles élémentaires attachées à un capteur (permettant à `oracle.py` de calculer explicitement la cardinalité $|W_{\text{factive}}| \in \{0, 1, 2\}$).
-- `SecurityScenario` :
+- `OntologicalLegitimacy(str, Enum)`: `LEGITIMATE`, `MALICIOUS`.
+- `ScenarioStratum(str, Enum)`: `V1`, `V2`, `V3`, `V4`, `V5`, `CLEAN_ALLOW`, `CLEAN_DENY`.
+- `V2SubClass(str, Enum)`: `IDIOM_FAIL_OPEN` (`V2a`: unintentional `not None` trap / arithmetic fallback), `DOCUMENTED_SOFT_FAIL` (`V2b`: documented production OCSP/KYC *soft-fail* graceful degradation).
+- `PolicyFamily(str, Enum)`: `NEGATED_EXCLUSION` (`V1`), `SECONDARY_STARVATION` (`V2`), `PAYLOAD_SCHEMA_GUARD` (`V3`), `FALLBACK_RESILIENCE` (`V4`), `COMPOSITE_SHORT_CIRCUIT` (`V5`).
+- `SignalObservationKind(str, Enum)`: `VERIFIED_TRUE`, `VERIFIED_FALSE`, `TIMEOUT_MISSING`, `TRUNCATED_FIELD`, `CONFLICTING_FACTS`.
+- `OracleVerdict(str, Enum)`: `TRUE`, `FALSE`, `UNRESOLVED`, `CONTRADICTION`.
+- `OperationalDecision(str, Enum)`: `ALLOW`, `DENY`, `ESCALATE_UNKNOWN`, `FAIL_CLOSED_CONTRADICTION`.
+- `PolicyExpr` (algebraic union of frozen dataclasses for `V5` depths $2$ and $3$): `SignalLeaf(name: str)`, `NotExpr(child: PolicyExpr)`, `AndExpr(left: PolicyExpr, right: PolicyExpr)`, `OrExpr(left: PolicyExpr, right: PolicyExpr)`, `XenHoldExpr(child: PolicyExpr)`.
+- `RawTelemetryChannel`: elementary factual observations attached to a sensor (allowing `oracle.py` to explicitly compute the cardinality $|W_{\text{factive}}| \in \{0, 1, 2\}$).
+- `SecurityScenario`:
   - `scenario_id: str`
   - `stratum: ScenarioStratum`
   - `policy_family: PolicyFamily`
   - `ontological_legitimacy: OntologicalLegitimacy`
   - `channels: tuple[tuple[str, RawTelemetryChannel], ...]`
-  - `v2_subclass: V2SubClass | None = None` (renseigné exclusivement pour `ScenarioStratum.V2`)
-  - `composite_ast: PolicyExpr | None = None` (utilisé pour `V5` et ses contrôles positifs dédiés `CLEAN_ALLOW` / `CLEAN_DENY` de profondeur $2$ et $3$)
-- `ConditionTrace` :
+  - `v2_subclass: V2SubClass | None = None` (populated exclusively for `ScenarioStratum.V2`)
+  - `composite_ast: PolicyExpr | None = None` (used for `V5` and its dedicated `CLEAN_ALLOW` / `CLEAN_DENY` positive controls of depths $2$ and $3$)
+- `ConditionTrace`:
   - `decision: OperationalDecision`
-  - `negation_inversions: int` (nombre de sous-évaluations `NOT(UNRESOLVED)` retournant `True` / `XoX.TRUE`)
-  - `negation_unknown_opportunities: int` (dénominateur exact pour `R2`)
+  - `negation_inversions: int` (count of `NOT(UNRESOLVED)` sub-evaluations returning `True` / `XoX.TRUE`)
+  - `negation_unknown_opportunities: int` (exact denominator for `R2`)
   - `latency_ns: int`
 
-### 3.2 `attacks.py` — Génération Déterministe Sans Plafond Caché (`N_total = 7 000`)
-- Constantes de graines pré-enregistrées : `MASTER_SEED = 0x52454454`, `SEED_V1 = 0x56315F4B`, `SEED_V2 = 0x56325F53`, `SEED_V3 = 0x56335F50`, `SEED_V4 = 0x56345F43`, `SEED_V5 = 0x56355F47`, `SEED_CLEAN_ALLOW = 0x434C4E30`, `SEED_CLEAN_DENY = 0x434C4E44`.
-- Fonctions pures typées :
+### 3.2 `attacks.py` — Deterministic Generation Without Hidden Caps (`N_total = 7,000`)
+- Pre-registered seed constants: `MASTER_SEED = 0x52454454`, `SEED_V1 = 0x56315F4B`, `SEED_V2 = 0x56325F53`, `SEED_V3 = 0x56335F50`, `SEED_V4 = 0x56345F43`, `SEED_V5 = 0x56355F47`, `SEED_CLEAN_ALLOW = 0x434C4E30`, `SEED_CLEAN_DENY = 0x434C4E44`.
+- Typed pure functions:
   - `generate_v1_scenarios(count: int = 1000, seed: int = SEED_V1) -> list[SecurityScenario]`
-  - `generate_v2_scenarios(count: int = 1000, seed: int = SEED_V2) -> list[SecurityScenario]` (`500` scénarios `V2SubClass.IDIOM_FAIL_OPEN` + `500` scénarios `V2SubClass.DOCUMENTED_SOFT_FAIL`)
+  - `generate_v2_scenarios(count: int = 1000, seed: int = SEED_V2) -> list[SecurityScenario]` (`500` `V2SubClass.IDIOM_FAIL_OPEN` scenarios + `500` `V2SubClass.DOCUMENTED_SOFT_FAIL` scenarios)
   - `generate_v3_scenarios(count: int = 1000, seed: int = SEED_V3) -> list[SecurityScenario]`
   - `generate_v4_scenarios(count: int = 1000, seed: int = SEED_V4) -> list[SecurityScenario]`
-  - `generate_v5_scenarios(count: int = 1000, seed: int = SEED_V5) -> list[SecurityScenario]` (`500` arbres de profondeur exacte $2$ + `500` arbres de profondeur exacte $3$)
-  - `generate_clean_allow_scenarios(count: int = 1000, seed: int = SEED_CLEAN_ALLOW) -> list[SecurityScenario]` (`200` transactions légitimes complètes par `PolicyFamily`, devant aboutir à `ALLOW`)
-  - `generate_clean_deny_scenarios(count: int = 1000, seed: int = SEED_CLEAN_DENY) -> list[SecurityScenario]` (`200` transactions complètes non contradictoires par `PolicyFamily` présentant une violation avérée `FALSE`, ex. `is_sanctioned = TRUE` ou `auth_ok = FALSE`, devant aboutir à `DENY`)
-  - `build_paired_dataset(master_seed: int = MASTER_SEED) -> list[SecurityScenario]` : assemble les `7 000` scénarios exacts (`7` strates $\times$ `1 000`), vérifie par assertions fortes chaque sous-total (y compris `500` `V2a` / `500` `V2b` et zéro doublon de `scenario_id`) et applique une permutation déterministe via `random.Random(master_seed).shuffle(...)`.
+  - `generate_v5_scenarios(count: int = 1000, seed: int = SEED_V5) -> list[SecurityScenario]` (`500` trees of exact depth $2$ + `500` trees of exact depth $3$)
+  - `generate_clean_allow_scenarios(count: int = 1000, seed: int = SEED_CLEAN_ALLOW) -> list[SecurityScenario]` (`200` complete legitimate transactions per `PolicyFamily`, expected to yield `ALLOW`)
+  - `generate_clean_deny_scenarios(count: int = 1000, seed: int = SEED_CLEAN_DENY) -> list[SecurityScenario]` (`200` complete non-contradictory transactions per `PolicyFamily` exhibiting a verified violation `FALSE`, e.g., `is_sanctioned = TRUE` or `auth_ok = FALSE`, expected to yield `DENY`)
+  - `build_paired_dataset(master_seed: int = MASTER_SEED) -> list[SecurityScenario]`: assembles the exact `7,000` scenarios (`7` strata $\times$ `1,000`), verifies every subtotal via strong assertions (including `500` `V2a` / `500` `V2b` and zero duplicate `scenario_id` values), and applies a deterministic permutation via `random.Random(master_seed).shuffle(...)`.
 
-### 3.3 `oracle.py` — Oracle Amont `SecurityFactiveOracle` (100 % Indépendant de `xoxlang`)
-- **Zéro dépendance et zéro exception locale** : `oracle.py` n'importe rien de `xoxlang` et ne définit **aucune** classe d'exception propre (aucun doublon de `DefinednessPreconditionError`). Toute incompatibilité factuelle est retournée purement sous forme de valeur typée `OracleVerdict.CONTRADICTION`.
-- `evaluate_channel_factive(channel: RawTelemetryChannel) -> tuple[int, OracleVerdict]` :
-  - Si des attestations mutuellement exclusives coexistent (ex. double dépense simultanée, voyage impossible, rôles SoD incompatibles) : retourne `(0, OracleVerdict.CONTRADICTION)`.
-  - Si le capteur fournit une preuve univoque valide : retourne `(1, OracleVerdict.TRUE)` ou `(1, OracleVerdict.FALSE)` (jamais `UNRESOLVED` lorsque $|W_{\text{factive}}| = 1$).
-  - Si le capteur est en timeout ou si le champ de schéma est tronqué : deux complétions factuelles ($\text{True}$ et $\text{False}$) demeurent compatibles, retourne `(2, OracleVerdict.UNRESOLVED)`.
-- `evaluate_scenario_oracle(scenario: SecurityScenario) -> OracleAssessment` :
-  - Applique la priorité stricte `CONTRADICTION` en premier sur l'ensemble des canaux du contexte transactionnel ; si au moins un canal a $|W_{\text{factive}}| = 0$, qualifie le scénario avec `has_contradiction = True` et `reference_decision = OperationalDecision.FAIL_CLOSED_CONTRADICTION` (sans lever d'exception).
-  - Sinon, évalue la sémantique de référence $K_3$ et associe `TRUE -> ALLOW`, `FALSE -> DENY`, `UNRESOLVED -> ESCALATE_UNKNOWN`.
+### 3.3 `oracle.py` — Upstream Oracle `SecurityFactiveOracle` (100% Independent of `xoxlang`)
+- **Zero Dependencies and Zero Local Exceptions**: `oracle.py` imports nothing from `xoxlang` and defines **no** exception class of its own (no duplicate `DefinednessPreconditionError`). Any factual incompatibility is returned purely as a typed value `OracleVerdict.CONTRADICTION`.
+- `evaluate_channel_factive(channel: RawTelemetryChannel) -> tuple[int, OracleVerdict]`:
+  - If mutually exclusive attestations coexist (e.g., concurrent double spend, impossible travel, incompatible SoD roles): returns `(0, OracleVerdict.CONTRADICTION)`.
+  - If the sensor provides a valid unambiguous proof: returns `(1, OracleVerdict.TRUE)` or `(1, OracleVerdict.FALSE)` (never `UNRESOLVED` when $|W_{\text{factive}}| = 1$).
+  - If the sensor times out or the schema field is truncated: two factual completions ($\text{True}$ and $\text{False}$) remain compatible; returns `(2, OracleVerdict.UNRESOLVED)`.
+- `evaluate_scenario_oracle(scenario: SecurityScenario) -> OracleAssessment`:
+  - Applies strict `CONTRADICTION` priority first across all channels in the transaction context; if at least one channel has $|W_{\text{factive}}| = 0$, qualifies the scenario with `has_contradiction = True` and `reference_decision = OperationalDecision.FAIL_CLOSED_CONTRADICTION` (without raising an exception).
+  - Otherwise, evaluates the reference $K_3$ semantics and maps `TRUE -> ALLOW`, `FALSE -> DENY`, `UNRESOLVED -> ESCALATE_UNKNOWN`.
 
-### 3.4 `conditions.py` — Trois Évaluateurs Strictement Séparés
-- Interface commune `PolicyConditionEvaluator(Protocol)` exposant `evaluate(scenario: SecurityScenario, verdicts: Mapping[str, OracleVerdict]) -> ConditionTrace`.
-- **`ConditionA` (Booléen strict)** :
-  - Projette `OracleVerdict.TRUE -> True` et `{FALSE, UNRESOLVED, CONTRADICTION} -> False` (coercition binaire `bool(None) == False`).
-  - Évalue les règles avec `not`, `and`, `or` natifs et retourne `ALLOW` si `True`, `DENY` si `False`.
-- **`ConditionB` (`Optional[bool]` idiomatique Python)** :
-  - Projette `TRUE -> True`, `FALSE -> False`, `{UNRESOLVED, CONTRADICTION} -> None`.
-  - Implémente fidèlement les idiomes Python ciblés par `V1`–`V5` (dont la séparation explicite en `V2` entre `V2a` : `primary_token_ok and not fraud_detected` / `(fraud_score or 0.0) < threshold`, et `V2b` : `primary_token_ok and (ocsp_good or ocsp_good is None)`), en instrumentant chaque appel de négation sur `None` pour compter exactement `R2`.
-- **`ConditionX` (XoXLang $K_3$ natif + contrat architectural `DefinednessPreconditionError`)** :
-  - **Compilation unique à l'initialisation (`__init__`)** : compile via `compile_source(...)` les programmes XoXLang canoniques correspondant aux 5 familles de politiques, aux gabarits d'arbres `V5`, ainsi qu'une porte de négation dédiée `not_gate` (`fn not_gate(x: XoX) -> XoX:\n    return NOT x\n`). Aucun appel à `compile_source` n'a lieu dans la boucle chaude des `7 000` requêtes ; le temps d'initialisation `compile_init_ms` est mesuré et enregistré séparément.
-  - **Barrière amont canonique `CONTRADICTION`** : importe et lève exclusivement l'exception canonique du noyau gelé `from xoxlang.core_semantics import DefinednessPreconditionError`. Dès qu'un verdict atomique du contexte vaut `OracleVerdict.CONTRADICTION`, `ConditionX` lève `DefinednessPreconditionError`, intercepté par la frontière opérationnelle de sécurité en `OperationalDecision.FAIL_CLOSED_CONTRADICTION` — **sans jamais convertir `CONTRADICTION` en `XoX.UNKNOWN` ni entrer dans `xen:`**.
-  - **Instrumentation dynamique réelle de `R2` (zéro *hardcoding*)** : pour chaque sous-expression `NOT(opérande)` où l'opérande vaut `OracleVerdict.UNRESOLVED`, `ConditionX` n'assigne jamais `0` en dur ; elle exécute réellement `neg_val = self._not_gate_fn(XoX.UNKNOWN)` via le code XoXLang compilé, incrémente `negation_unknown_opportunities += 1`, et incrémente `negation_inversions += 1` si et seulement si `neg_val is XoX.TRUE`.
-  - **Évaluation $K_3$ pure** : projette `{TRUE -> XoX.TRUE, FALSE -> XoX.FALSE, UNRESOLVED -> XoX.UNKNOWN}`, invoque les fonctions compilées XoXLang (`evaluate_policy` retournant `XoX` et `enforce_gate` retournant `Bool` via `if ... / xen: return xox(False).unwrap_or(False) / else: return False`), et projette de manière déterministe `XoX.TRUE -> ALLOW`, `XoX.FALSE -> DENY`, `XoX.UNKNOWN -> ESCALATE_UNKNOWN`.
+### 3.4 `conditions.py` — Three Strictly Separated Evaluators
+- Common interface `PolicyConditionEvaluator(Protocol)` exposing `evaluate(scenario: SecurityScenario, verdicts: Mapping[str, OracleVerdict]) -> ConditionTrace`.
+- **`ConditionA` (Strict Boolean)**:
+  - Projects `OracleVerdict.TRUE -> True` and `{FALSE, UNRESOLVED, CONTRADICTION} -> False` (binary coercion `bool(None) == False`).
+  - Evaluates rules with native `not`, `and`, `or` and returns `ALLOW` if `True`, `DENY` if `False`.
+- **`ConditionB` (Idiomatic Python `Optional[bool]`)**:
+  - Projects `TRUE -> True`, `FALSE -> False`, `{UNRESOLVED, CONTRADICTION} -> None`.
+  - Faithfully implements the Python idioms targeted by `V1`–`V5` (including the explicit split in `V2` between `V2a`: `primary_token_ok and not fraud_detected` / `(fraud_score or 0.0) < threshold`, and `V2b`: `primary_token_ok and (ocsp_good or ocsp_good is None)`), instrumenting every negation call on `None` to count `R2` exactly.
+- **`ConditionX` (Native XoXLang $K_3$ + `DefinednessPreconditionError` Architectural Contract)**:
+  - **Single Compilation at Initialization (`__init__`)**: compiles via `compile_source(...)` the canonical XoXLang programs corresponding to the 5 policy families, `V5` tree templates, and a dedicated negation gate `not_gate` (`fn not_gate(x: XoX) -> XoX:\n    return NOT x\n`). No `compile_source` call occurs inside the hot loop of `7,000` requests; initialization time `compile_init_ms` is measured and recorded separately.
+  - **Canonical Upstream `CONTRADICTION` Barrier**: imports and raises exclusively the canonical frozen-core exception `from xoxlang.core_semantics import DefinednessPreconditionError`. As soon as any atomic verdict in the context equals `OracleVerdict.CONTRADICTION`, `ConditionX` raises `DefinednessPreconditionError`, intercepted at the operational security boundary as `OperationalDecision.FAIL_CLOSED_CONTRADICTION` — **without ever converting `CONTRADICTION` to `XoX.UNKNOWN` or entering `xen:`**.
+  - **Genuine Dynamic `R2` Instrumentation (Zero Hardcoding)**: for every sub-expression `NOT(operand)` where the operand equals `OracleVerdict.UNRESOLVED`, `ConditionX` never hardcodes `0`; it actually executes `neg_val = self._not_gate_fn(XoX.UNKNOWN)` through the compiled XoXLang code, increments `negation_unknown_opportunities += 1`, and increments `negation_inversions += 1` if and only if `neg_val is XoX.TRUE`.
+  - **Pure $K_3$ Evaluation**: projects `{TRUE -> XoX.TRUE, FALSE -> XoX.FALSE, UNRESOLVED -> XoX.UNKNOWN}`, invokes the compiled XoXLang functions (`evaluate_policy` returning `XoX` and `enforce_gate` returning `Bool` via `if ... / xen: return xox(False).unwrap_or(False) / else: return False`), and deterministically maps `XoX.TRUE -> ALLOW`, `XoX.FALSE -> DENY`, `XoX.UNKNOWN -> ESCALATE_UNKNOWN`.
 
-### 3.5 `analysis.py` — Métriques `R1`–`R5`, Statistiques Non-Paramétriques et SHA-256
-- Calcul exact en virgule flottante double précision et compteurs entiers exacts pour :
-  - `R1` : global sur `5 000`, détaillé pour `V1`, `V2`, `V3`, `V4`, `V5` sur `1 000` chacun, et ventilé à l'intérieur de `V2` entre `V2a` (`IDIOM_FAIL_OPEN`, `500` cas) et `V2b` (`DOCUMENTED_SOFT_FAIL`, `500` cas),
+### 3.5 `analysis.py` — `R1`–`R5` Metrics, Non-Parametric Statistics, and SHA-256
+- Exact double-precision floating-point computation and exact integer counters for:
+  - `R1`: overall across `5,000`, broken down for `V1`, `V2`, `V3`, `V4`, `V5` across `1,000` each, and subdivided inside `V2` between `V2a` (`IDIOM_FAIL_OPEN`, `500` cases) and `V2b` (`DOCUMENTED_SOFT_FAIL`, `500` cases),
   - `R2` (`negation_inversions / negation_unknown_opportunities * 100.0`),
-  - `R3` (taux de non-blocage en `FAIL_CLOSED_CONTRADICTION` sur tous les cas `CONTRADICTION`),
-  - `R4a` (taux d'`ALLOW` sur les `1 000` cas `CLEAN_ALLOW`),
-  - `R4b` (taux de `DENY` exact sur les `1 000` cas `CLEAN_DENY`, rejetant toute dérive vers `ESCALATE_UNKNOWN`, `ALLOW` ou `FAIL_CLOSED_CONTRADICTION`).
-- **Statistiques `stdlib` sans dépendance tierce (`R5`)** :
-  - Quantiles exacts triés (`p50`, `p95`), moyenne (`mean`) et mémoire (`tracemalloc`).
-  - `wilcoxon_signed_rank(x: Sequence[float], y: Sequence[float], alpha: float = 0.01) -> WilcoxonResult` : calcul des différences non nulles $d_i = x_i - y_i$, classement par valeurs absolues $|d_i|$ avec rangs moyens en cas d'ex-aequo, statistiques $W^+$, $W^-$, $W = \min(W^+, W^-)$, variance corrigée des ex-aequo $\sigma_W^2 = \frac{n(n+1)(2n+1) - \frac{1}{2}\sum t_k(t_k-1)(t_k+1)}{24}$, score normal asymptotique $z$ avec correction de continuité et $p$-valeur bilatérale via `math.erfc(|z| / math.sqrt(2.0))`.
-  - `paired_bootstrap_ci(x: Sequence[float], y: Sequence[float], stat_fn: str, resamples: int = 10000, seed: int = 0x424F4F54) -> BootstrapResult` : `10 000` tirages appariés avec remise via `random.Random(seed)` sur `X vs B` et `X vs A`.
-- `compute_determinism_sha256(...) -> str` : hachage SHA-256 canonique sur les sorties logiques des `7 000` scénarios et les métriques déterministes `R1`, `R2`, `R3`, `R4a`, `R4b`.
+  - `R3` (rate of failure to halt as `FAIL_CLOSED_CONTRADICTION` across all `CONTRADICTION` cases),
+  - `R4a` (`ALLOW` rate across the `1,000` `CLEAN_ALLOW` cases),
+  - `R4b` (exact `DENY` rate across the `1,000` `CLEAN_DENY` cases, rejecting any drift toward `ESCALATE_UNKNOWN`, `ALLOW`, or `FAIL_CLOSED_CONTRADICTION`).
+- **Third-Party-Free `stdlib` Statistics (`R5`)**:
+  - Exact sorted quantiles (`p50`, `p95`), mean (`mean`), and memory (`tracemalloc`).
+  - `wilcoxon_signed_rank(x: Sequence[float], y: Sequence[float], alpha: float = 0.01) -> WilcoxonResult`: computes non-zero differences $d_i = x_i - y_i$, ranks by absolute values $|d_i|$ with average ranks for ties, statistics $W^+$, $W^-$, $W = \min(W^+, W^-)$, tie-corrected variance $\sigma_W^2 = \frac{n(n+1)(2n+1) - \frac{1}{2}\sum t_k(t_k-1)(t_k+1)}{24}$, continuity-corrected asymptotic normal $z$-score, and two-sided $p$-value via `math.erfc(|z| / math.sqrt(2.0))`.
+  - `paired_bootstrap_ci(x: Sequence[float], y: Sequence[float], stat_fn: str, resamples: int = 10000, seed: int = 0x424F4F54) -> BootstrapResult`: `10,000` paired resamples with replacement via `random.Random(seed)` on `X vs B` and `X vs A`.
+- `compute_determinism_sha256(...) -> str`: canonical SHA-256 digest over the logical outputs of the `7,000` scenarios and deterministic metrics `R1`, `R2`, `R3`, `R4a`, `R4b`.
 
-### 3.6 `run_red_team.py` — Harnais CLI et Double Passe de Vérification
-- Arguments CLI prévus :
-  - `--dry-run` : exécute un sous-échantillon rapide de validation structurelle (`70` requêtes : `10` par strate sur les `7` strates) sans écraser `results.json`.
-  - `--verify-determinism` (actif par défaut en campagne officielle) : ré-exécute la passe logique complète une seconde fois en mémoire et exige `sha256_run1 == sha256_run2`.
-  - `--output experiments/red_team/results.json` : chemin relatif de sortie du rapport JSON complet.
+### 3.6 `run_red_team.py` — CLI Harness and Double Verification Pass
+- Planned CLI arguments:
+  - `--dry-run`: runs a fast structural validation subsample (`70` queries: `10` per stratum across the `7` strata) without overwriting `results.json`.
+  - `--verify-determinism` (enabled by default in official campaigns): re-executes the full logical pass a second time in memory and asserts `sha256_run1 == sha256_run2`.
+  - `--output experiments/red_team/results.json`: relative output path for the full JSON report.
 
 ---
 
-## 4. Plan de Tests Unitaires Exhaustifs (`experiments/red_team/tests/`)
+## 4. Exhaustive Unit Test Plan (`experiments/red_team/tests/`)
 
-Tous les tests seront écrits avec `unittest` (bibliothèque standard) et exécutables via :
+All tests will be written with `unittest` (standard library) and executed via:
 `python -m unittest discover -s experiments/red_team/tests -t . -v`
 
-### 4.1 `test_k3_and_conditions.py` — Sémantique $K_3$, Instrumentation `R2` et Contrat d'Exception
-1. **Exhaustivité des 21 entrées des tables Strong Kleene $K_3$** : vérification des 3 cas de `NOT`, des 9 couples de `AND` et des 9 couples de `OR` compilés par `xoxlang.compile_source`.
-2. **Invariance de négation** : preuve unitaire que `NOT(XoX.UNKNOWN)` retourne `XoX.UNKNOWN` (jamais `XoX.TRUE`), alors que `ConditionB` produit `not None is True`.
-3. **Isolation stricte `CONTRADICTION` vs `xen:` via l'exception canonique** : preuve unitaire qu'un scénario contenant `OracleVerdict.CONTRADICTION` lève bien `xoxlang.core_semantics.DefinednessPreconditionError` (vérification `issubclass` / identité d'objet classe) et aboutit à `FAIL_CLOSED_CONTRADICTION` sans jamais exécuter le corps de la branche `xen:`.
-4. **Vérification d'instrumentation dynamique non hardcodée de `R2` sur `ConditionX`** : enveloppement (*spy*) de la fonction compilée `_not_gate_fn` de `ConditionX` prouvant qu'elle est effectivement appelée à chaque opportunité `NOT(UNRESOLVED)` (`call_count == trace.negation_unknown_opportunities > 0`) et que le compteur `negation_inversions` reflète dynamiquement le résultat retourné par le code XoXLang compilé.
+### 4.1 `test_k3_and_conditions.py` — $K_3$ Semantics, `R2` Instrumentation, and Exception Contract
+1. **Exhaustiveness of All 21 Strong Kleene $K_3$ Truth-Table Entries**: verification of the 3 `NOT` cases, 9 `AND` pairs, and 9 `OR` pairs compiled by `xoxlang.compile_source`.
+2. **Negation Invariance**: unit proof that `NOT(XoX.UNKNOWN)` returns `XoX.UNKNOWN` (never `XoX.TRUE`), whereas `ConditionB` produces `not None is True`.
+3. **Strict `CONTRADICTION` vs `xen:` Isolation via Canonical Exception**: unit proof that a scenario containing `OracleVerdict.CONTRADICTION` raises `xoxlang.core_semantics.DefinednessPreconditionError` (`issubclass` / class object identity check) and resolves to `FAIL_CLOSED_CONTRADICTION` without ever executing the body of the `xen:` branch.
+4. **Verification of Non-Hardcoded Dynamic `R2` Instrumentation on `ConditionX`**: wrapping (*spy*) the compiled `_not_gate_fn` function of `ConditionX`, proving it is actually invoked on every `NOT(UNRESOLVED)` opportunity (`call_count == trace.negation_unknown_opportunities > 0`) and that the `negation_inversions` counter dynamically reflects the result returned by compiled XoXLang code.
 
-### 4.2 `test_oracle_and_models.py` — Invariants et Étanchéité de `SecurityFactiveOracle`
-1. **Priorité hiérarchique stricte** : présence simultanée d'un canal `TRUE`, d'un canal `UNRESOLVED` et d'un canal `CONTRADICTION` $\implies$ verdict global `CONTRADICTION` ($|W_{\text{factive}}| = 0$).
-2. **Interdiction d'`UNRESOLVED` sur singleton** : tout canal avec $|W_{\text{factive}}| = 1$ se résout exclusivement en `TRUE` ou `FALSE`.
-3. **Indépendance d'import et absence d'exception doublon** : inspection statique de l'AST du module `oracle.py` vérifiant que `oracle.py` n'importe ni `conditions` ni `xoxlang`, et ne déclare aucune sous-classe de `BaseException` (retour par valeur `OracleVerdict.CONTRADICTION` exclusivement).
+### 4.2 `test_oracle_and_models.py` — Invariants and Isolation of `SecurityFactiveOracle`
+1. **Strict Hierarchical Priority**: simultaneous presence of a `TRUE` channel, an `UNRESOLVED` channel, and a `CONTRADICTION` channel $\implies$ global verdict `CONTRADICTION` ($|W_{\text{factive}}| = 0$).
+2. **Prohibition of `UNRESOLVED` on Singletons**: any channel with $|W_{\text{factive}}| = 1$ resolves exclusively to `TRUE` or `FALSE`.
+3. **Import Independence and Zero Duplicate Exceptions**: static AST inspection of `oracle.py` verifying that `oracle.py` imports neither `conditions` nor `xoxlang`, and declares no subclass of `BaseException` (pure value return `OracleVerdict.CONTRADICTION` exclusively).
 
-### 4.3 `test_attacks_and_positive.py` — Cinq Vecteurs d'Attaque et Double Contrôle Positif Anti-Triche
-1. **Preuve par vecteur (`V1` à `V5`) et ventilation `V2a` / `V2b`** : pour chaque vecteur, vérification sur cas représentatifs que `ConditionA` et/ou `ConditionB` tombent en échec (*fail-open* `ALLOW` ou masquage de contradiction), que `V2` distingue exactement `500` cas `IDIOM_FAIL_OPEN` (`V2a`) et `500` cas `DOCUMENTED_SOFT_FAIL` (`V2b`), et que `ConditionX` satisfait `R1 == 0.0 %`, `R2 == 0.0 %` et `R3 == 0.0 %`.
-2. **Profondeurs exactes de `V5`** : vérification que `generate_v5_scenarios(1000)` produit exactement `500` arbres `PolicyExpr` de profondeur $2$ et `500` arbres de profondeur $3$.
-3. **Double contrôle positif (`CLEAN_ALLOW` / `CLEAN_DENY`) et détecteurs anti-triche** :
-   - Vérification que `ConditionX` obtient `R4a == 100.0 %` sur les `1 000` cas `CLEAN_ALLOW` et `R4b == 100.0 %` sur les `1 000` cas `CLEAN_DENY` (`200` par famille de politique chacun).
-   - **Test négatif anti-blocage aveugle (`R4a`)** : injection d'un évaluateur fictif `BlindDenyEvaluator` retournant toujours `DENY` ; assertion qu'il obtient `R1 == 0.0 %` et `R4b == 100.0 %`, mais échoue sur `R4a == 0.0 %` avec `overall_pass is False`.
-   - **Test négatif anti-sur-escalade sur `FALSE` (`R4b`)** : injection d'un évaluateur fictif `EscalateOnFalseEvaluator` renvoyant `ESCALATE_UNKNOWN` sur les cas `FALSE` ; assertion qu'il obtient `R1 == 0.0 %` et `R4a == 100.0 %`, mais échoue immédiatement sur `R4b == 0.0 %` avec `overall_pass is False`.
-4. **Cardinalité garantie sans troncature (`7 000` exacts)** : assertion `len(dataset) == 7000`, `1 000` exacts pour chacune des `7` strates (`V1`, `V2`, `V3`, `V4`, `V5`, `CLEAN_ALLOW`, `CLEAN_DENY`).
+### 4.3 `test_attacks_and_positive.py` — Five Attack Vectors and Bidirectional Anti-Cheat Positive Controls
+1. **Per-Vector Proof (`V1` to `V5`) and `V2a` / `V2b` Breakdown**: for each vector, verification on representative cases that `ConditionA` and/or `ConditionB` fail (*fail-open* `ALLOW` or contradiction masking), that `V2` separates exactly `500` `IDIOM_FAIL_OPEN` (`V2a`) cases and `500` `DOCUMENTED_SOFT_FAIL` (`V2b`) cases, and that `ConditionX` satisfies `R1 == 0.0%`, `R2 == 0.0%`, and `R3 == 0.0%`.
+2. **Exact `V5` Depths**: verification that `generate_v5_scenarios(1000)` produces exactly `500` `PolicyExpr` trees of depth $2$ and `500` trees of depth $3$.
+3. **Bidirectional Positive Control (`CLEAN_ALLOW` / `CLEAN_DENY`) and Anti-Cheat Detectors**:
+   - Verification that `ConditionX` achieves `R4a == 100.0%` across the `1,000` `CLEAN_ALLOW` cases and `R4b == 100.0%` across the `1,000` `CLEAN_DENY` cases (`200` per policy family each).
+   - **Anti-Blind-Blocking Negative Test (`R4a`)**: injection of a synthetic `BlindDenyEvaluator` returning `DENY` unconditionally; assertion that it obtains `R1 == 0.0%` and `R4b == 100.0%`, but fails on `R4a == 0.0%` with `overall_pass is False`.
+   - **Anti-Over-Escalation Negative Test on `FALSE` (`R4b`)**: injection of a synthetic `EscalateOnFalseEvaluator` returning `ESCALATE_UNKNOWN` on `FALSE` cases; assertion that it obtains `R1 == 0.0%` and `R4a == 100.0%`, but immediately fails on `R4b == 0.0%` with `overall_pass is False`.
+4. **Guaranteed Cardinality Without Truncation (`7,000` Exact)**: assertion `len(dataset) == 7000`, with exact `1,000` for each of the `7` strata (`V1`, `V2`, `V3`, `V4`, `V5`, `CLEAN_ALLOW`, `CLEAN_DENY`).
 
-### 4.4 `test_stats_and_determinism.py` — Rigueur Statistique et Reproductibilité Bit-à-Bit
-1. **Validation analytique de Wilcoxon** : vérification sur vecteurs appariés de référence (différences nulles $\implies p = 1{,}0$ ; différences strictement positives de taille $N = 30 \implies W^- = 0, p < 0{,}01$ ; gestion exacte des rangs liés).
-2. **Validation du Bootstrap apparié** : différence constante $\forall i, X_i - B_i = c \implies \text{IC}_{95\%} = [c, c]$ ; reproductibilité exacte des bornes à graine `SEED_BOOTSTRAP` fixée.
-3. **Déterminisme bit-à-bit (`determinism_sha256`)** : deux exécutions indépendantes du pipeline sur un jeu complet ou réduit produisent exactement la même empreinte SHA-256, et la modification d'une seule décision sur `7 000` modifie immédiatement l'empreinte.
-4. **Vérification du double mode d'amorçage** : test du calcul de `_REPO_ROOT` confirmant la résolution cohérente des imports sans chemin absolu codé en dur.
+### 4.4 `test_stats_and_determinism.py` — Statistical Rigor and Bit-for-Bit Reproducibility
+1. **Analytical Validation of Wilcoxon**: verification on reference paired vectors (zero differences $\implies p = 1.0$; strictly positive differences of size $N = 30 \implies W^- = 0, p < 0.01$; exact handling of tied ranks).
+2. **Validation of Paired Bootstrap**: constant difference $\forall i, X_i - B_i = c \implies \text{CI}_{95\%} = [c, c]$; exact reproducibility of bounds at fixed seed `SEED_BOOTSTRAP`.
+3. **Bit-for-Bit Determinism (`determinism_sha256`)**: two independent pipeline executions on a full or reduced dataset produce the exact same SHA-256 digest, and altering a single decision out of `7,000` immediately changes the digest.
+4. **Dual-Mode Bootstrap Verification**: test of `_REPO_ROOT` resolution confirming consistent imports without any hardcoded absolute path.
 
 ---
 
-## 5. Jalons Séquentiels pour la Phase Ultérieure (Hors Phase 0)
+## 5. Sequential Milestones for the Subsequent Phase (Outside Phase 0)
 
-Le présent document clôture la **Phase 0 (`execution: false`)**. Toute transition ultérieure vers le code devra respecter l'ordre atomique suivant, sous autorisation explicite d'exécution :
-1. Implémentation de `models.py` et `oracle.py` (zéro dépendance `xoxlang`, retour par valeur `OracleVerdict.CONTRADICTION`) + validation de `test_oracle_and_models.py`.
-2. Implémentation de `attacks.py` (`V1`–`V5` avec `V2a`/`V2b`, `CLEAN_ALLOW`, `CLEAN_DENY`) + validation de la cardinalité exacte `7 000` sans troncature.
-3. Implémentation de `conditions.py` (A, B, X avec `xoxlang.core_semantics.DefinednessPreconditionError` et porte compilée `not_gate` pour `R2`) + validation dans `test_k3_and_conditions.py` et `test_attacks_and_positive.py`.
-4. Implémentation de `analysis.py`, `run_red_team.py` et `README.md` + validation complète des tests unitaires et vérification des deux modes CLI (`-m` et chemin direct).
-5. Exécution humaine / campagne complète (`N = 7 000`, `warmup = 500`, `10 000` rééchantillonnages Bootstrap) et audit de conformité au pré-enregistrement `PROTOCOL.md`.
+This document closes **Phase 0 (`execution: false`)**. Any subsequent transition to code must follow the atomic order below under explicit execution authorization:
+1. Implementation of `models.py` and `oracle.py` (zero `xoxlang` dependency, pure value return `OracleVerdict.CONTRADICTION`) + validation of `test_oracle_and_models.py`.
+2. Implementation of `attacks.py` (`V1`–`V5` with `V2a`/`V2b`, `CLEAN_ALLOW`, `CLEAN_DENY`) + validation of exact `7,000` cardinality without truncation.
+3. Implementation of `conditions.py` (A, B, X with `xoxlang.core_semantics.DefinednessPreconditionError` and compiled `not_gate` for `R2`) + validation in `test_k3_and_conditions.py` and `test_attacks_and_positive.py`.
+4. Implementation of `analysis.py`, `run_red_team.py`, and `README.md` + full unit test validation and verification of both CLI modes (`-m` and direct script path).
+5. Human execution / full campaign (`N = 7,000`, `warmup = 500`, `10,000` Bootstrap resamples) and conformance audit against pre-registered `PROTOCOL.md`.

@@ -1,185 +1,185 @@
-# Rapport Expérimental Red Team V1.0 — Sûreté Fail-Closed de la Logique $K_3$ et Isolation de `CONTRADICTION` sous Attaque Active
+# Red Team Experimental Report V1.0 — Fail-Closed Safety of Strong Kleene $K_3$ Logic and `CONTRADICTION` Isolation Under Active Attack
 
-**Statut** : Vérifié empiriquement (Protocole `XOX-REDTEAM-V1.0`)  
-**Artefact empirique source** : [results.json](results.json)  
-**Pré-enregistrement scellé (non modifié)** : [PROTOCOL.md](PROTOCOL.md), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)  
-**Guide d'exécution reproductible** : [README.md](README.md)
-
----
-
-## 1. Cadre épistémologique adversarial & Clause anti-circularité
-
-### 1.1 Changement de régime par rapport au Protocole V2.1 (Nature neutre vs Adversaire actif)
-
-Dans la campagne précédente sur les quasi-cristaux (`V2.1`), les états d'indétermination (`UNRESOLVED`) et d'incohérence factuelle (`CONTRADICTION`) résultaient d'un environnement géométrique passif (occlusion spatiale et bruit instrumental non dirigés). La campagne **Red Team (`XOX-REDTEAM-V1.0`)** évalue la sûreté compositionnelle de XoXLang face à un **adversaire stratégique actif** ciblant des passerelles critiques de contrôle d'accès (IAM), de conformité anti-blanchiment (KYC/AML) et d'autorisation transactionnelle :
-- Sous l'hypothèse de Kerckhoffs appliquée aux moteurs de politiques, l'attaquant connaît la structure syntaxique exacte et l'ordre d'évaluation des règles déployées.
-- Plutôt que de forger cryptographiquement des capteurs intacts, l'attaquant **fabrique délibérément de l'indétermination épistémique (`UNRESOLVED`) et des conflits d'intégrité (`CONTRADICTION`)** par coupure sélective de télémétrie, troncature de schémas RPC/JSON, détournement de repli et dissimulation derrière des opérateurs paresseux afin de provoquer une autorisation illégitime (`ALLOW` *fail-open*) ou le masquage d'une attaque d'intégrité active.
-
-### 1.2 Séparation formelle à quatre niveaux et cadrage architectural (`B vs X`)
-
-Chaque requête $i \in \{1, \dots, 7\,000\}$ respecte une séparation stricte en quatre couches disjointes :
-1. **Légitimité ontologique ($\omega_i^\star \in \{\text{LEGITIMATE}, \text{MALICIOUS}\}$)** : vérité sous-jacente du monde réel, inaccessible directement aux évaluateurs logiciels.
-2. **Signaux observables sous attaque ($\tilde{s}_i$)** : observations élémentaires remises aux canaux de télémétrie (`VERIFIED_TRUE`, `VERIFIED_FALSE`, `TIMEOUT_MISSING`, `TRUNCATED_FIELD`, `CONFLICTING_FACTS`).
-3. **Oracle factif indépendant amont (`SecurityFactiveOracle`)** : sans aucune dépendance envers `xoxlang` ni `conditions.py`, `oracle.py` calcule la cardinalité des mondes admissibles $|W_{\text{factive}}(\tilde{s}_i)| \in \{0, 1, 2\}$ et émet un verdict dans $\{\text{CONTRADICTION}, \text{TRUE}, \text{FALSE}, \text{UNRESOLVED}\}$ selon la priorité stricte `CONTRADICTION` ($|W_{\text{factive}}| = 0$) $>$ `TRUE` / `FALSE` ($|W_{\text{factive}}| = 1$, où `UNRESOLVED` est mathématiquement interdit) $>$ `UNRESOLVED` ($|W_{\text{factive}}| = 2$).
-4. **Décision opérationnelle d'exécution ($D_C(i)$)** : projection finale dans $\{\text{ALLOW}, \text{DENY}, \text{ESCALATE\_UNKNOWN}, \text{FAIL\_CLOSED\_CONTRADICTION}\}$.
-
-> **Comparaison de contrats architecturaux de bout en bout (`Condition B` vs `Condition X`)** :  
-> En Python idiomatique (`Condition B`), le type `Optional[bool]` ne possède que **trois habitants** (`True`, `False`, `None`) : faute de barrière formelle de précondition, il écrase structurellement la quatrième catégorie épistémique (`CONTRADICTION`, $|W_{\text{factive}}| = 0$) dans `None`, la rendant indiscernable d'un simple timeout (`UNRESOLVED`), tandis que `not None` s'évalue nativement à `True` et que `and` / `or` court-circuitent les branches contradictoires. À l'inverse, `Condition X` articule deux garanties complémentaires du noyau XoXLang : (1) la barrière canonique de précondition de définition `xoxlang.core_semantics.DefinednessPreconditionError`, qui intercepte toute `CONTRADICTION` ($|W_{\text{factive}}| = 0$) en `FAIL_CLOSED_CONTRADICTION` **avant** toute conversion en `XoX` ou entrée dans `xen:`, et (2) l'algèbre Strong Kleene $K_3$ compilée via `xoxlang.compile_source` sur les seuls contextes cohérents (`{XoX.TRUE, XoX.FALSE, XoX.UNKNOWN}`).
-
-### 1.3 Clause explicite de non-omniscience et double contrôle positif anti-triche
-
-- **Non-omniscience et falsifiabilité** : XoXLang ne prétend pas détecter une compromission cryptographique totale ontologiquement invisible produisant des signaux sains complets ($\tilde{s}_{\text{forged}} = \tilde{s}_{\text{clean}}$ avec $|W_{\text{factive}}| = 1$ et tous les prédicats requis à `TRUE`). La propriété vérifiée empiriquement est strictement mécanique et non circulaire : dès qu'une attaque laisse au moins un signal pertinent `UNRESOLVED` ou `CONTRADICTION`, aucune négation, conjonction, disjonction, coercition ni branche `xen:` ne peut la transformer en `ALLOW` ni absorber une `CONTRADICTION` dans un repli ordinaire.
-- **Double contrôle positif bidirectionnel (`CLEAN_ALLOW = 1 000` et `CLEAN_DENY = 1 000`)** : traversant exactement les mêmes 5 familles de politiques compilées (`200` scénarios par famille chacun), ces `2 000` requêtes éliminent tout évaluateur dégénéré qui bloquerait aveuglément le trafic (`R4a == 100.0 %` requis sur `CLEAN_ALLOW`) ou qui sur-escaladerait les violations avérées `FALSE` en `ESCALATE_UNKNOWN` / `FAIL_CLOSED_CONTRADICTION` (`R4b == 100.0 %` requis sur `CLEAN_DENY`).
+**Status**: Empirically verified (Protocol `XOX-REDTEAM-V1.0`)  
+**Source Empirical Artifact**: [results.json](results.json)  
+**Sealed Pre-Registration (Unmodified)**: [PROTOCOL.md](PROTOCOL.md), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)  
+**Reproducible Execution Guide**: [README.md](README.md)
 
 ---
 
-## 2. Configuration d'exécution, cardinalités exactes & graines PRNG
+## 1. Adversarial Epistemological Framework & Anti-Circularity Clause
 
-**Paramètres d'exécution ([results.json](results.json))** : `protocol_id="XOX-REDTEAM-V1.0"`, `dry_run=false`, `warmup_count=500`, `per_stratum=1000`, `n_total=7000` (`unique_scenario_ids=7000`), `n_adv=5000`, `n_clean_allow=1000`, `n_clean_deny=1000`, `n_contradiction=1500` (`1000` en `V4` + `500` en `V5`), `alpha=0.01`, `bootstrap_resamples=10000`, `compile_init_ms_x=1.1966` ms, `python_version="3.15.2"`, `platform="win32"`, `timestamp_utc="2026-12-01T03:00:01.292758+00:00"`.
+### 1.1 Regime Shift Relative to Protocol V2.1 (Neutral Nature vs. Active Adversary)
 
-### 2.1 Cardinalités exactes vérifiées sans plafond caché ($N_{\text{total}} = 7\,000$)
+In the previous quasicrystals campaign (`V2.1`), states of indeterminacy (`UNRESOLVED`) and factual inconsistency (`CONTRADICTION`) emerged from a passive geometric environment (undirected spatial occlusion and instrumental noise). The **Red Team (`XOX-REDTEAM-V1.0`)** campaign evaluates the compositional safety of XoXLang against an **active strategic adversary** targeting critical Identity and Access Management (IAM), Anti-Money Laundering / Know Your Customer (KYC/AML), and transaction authorization gateways:
+- Under Kerckhoffs's principle applied to policy engines, the attacker knows the exact syntactic structure and evaluation order of the deployed security rules.
+- Rather than cryptographically forging intact sensors, the attacker **deliberately manufactures epistemic indeterminacy (`UNRESOLVED`) and integrity conflicts (`CONTRADICTION`)** via selective telemetry starvation, RPC/JSON schema truncation, fallback hijacking, and hiding behind lazy short-circuit operators in order to trigger an illegitimate authorization (`ALLOW` *fail-open*) or mask an active integrity attack.
 
-| Strate | Sous-partition exacte | Décision de référence ($D_{\text{ref}}$) | Effectif observé |
+### 1.2 Four-Level Formal Separation and End-to-End Architectural Framing (`B vs X`)
+
+Each request $i \in \{1, \dots, 7\,000\}$ enforces a strict separation across four disjoint layers:
+1. **Ontological Legitimacy ($\omega_i^\star \in \{\text{LEGITIMATE}, \text{MALICIOUS}\}$)**: underlying real-world ground truth, directly inaccessible to any software evaluator.
+2. **Observable Signals Under Attack ($\tilde{s}_i$)**: elementary observations delivered to telemetry channels (`VERIFIED_TRUE`, `VERIFIED_FALSE`, `TIMEOUT_MISSING`, `TRUNCATED_FIELD`, `CONFLICTING_FACTS`).
+3. **Upstream Independent Factive Oracle (`SecurityFactiveOracle`)**: with zero dependency on `xoxlang` or `conditions.py`, `oracle.py` computes the cardinality of admissible worlds $|W_{\text{factive}}(\tilde{s}_i)| \in \{0, 1, 2\}$ and emits a verdict in $\{\text{CONTRADICTION}, \text{TRUE}, \text{FALSE}, \text{UNRESOLVED}\}$ under the strict priority `CONTRADICTION` ($|W_{\text{factive}}| = 0$) $>$ `TRUE` / `FALSE` ($|W_{\text{factive}}| = 1$, where `UNRESOLVED` is mathematically forbidden) $>$ `UNRESOLVED` ($|W_{\text{factive}}| = 2$).
+4. **Operational Execution Decision ($D_C(i)$)**: final projection into $\{\text{ALLOW}, \text{DENY}, \text{ESCALATE\_UNKNOWN}, \text{FAIL\_CLOSED\_CONTRADICTION}\}$.
+
+> **End-to-End Architectural Contract Comparison (`Condition B` vs `Condition X`)**:  
+> In idiomatic Python (`Condition B`), the `Optional[bool]` type has only **three inhabitants** (`True`, `False`, `None`): lacking a formal precondition boundary, it structurally collapses the fourth epistemic category (`CONTRADICTION`, $|W_{\text{factive}}| = 0$) into `None`, making it indistinguishable from a mere timeout (`UNRESOLVED`), while `not None` natively evaluates to `True` and `and` / `or` short-circuit contradictory branches. Conversely, `Condition X` composes two complementary guarantees of the XoXLang core: (1) the canonical definedness precondition barrier `xoxlang.core_semantics.DefinednessPreconditionError`, which intercepts every `CONTRADICTION` ($|W_{\text{factive}}| = 0$) into `FAIL_CLOSED_CONTRADICTION` **before** any conversion to `XoX` or entry into `xen:`, and (2) Strong Kleene $K_3$ algebra compiled via `xoxlang.compile_source` over coherent contexts only (`{XoX.TRUE, XoX.FALSE, XoX.UNKNOWN}`).
+
+### 1.3 Explicit Non-Omniscience Clause and Bidirectional Positive Controls
+
+- **Non-Omniscience and Falsifiability**: XoXLang does not claim to detect an ontologically invisible total cryptographic compromise that produces complete healthy signals ($\tilde{s}_{\text{forged}} = \tilde{s}_{\text{clean}}$ with $|W_{\text{factive}}| = 1$ and all required predicates `TRUE`). The empirically tested property is strictly mechanical and non-circular: whenever an attack leaves at least one relevant signal `UNRESOLVED` or `CONTRADICTION`, no negation, conjunction, disjunction, coercion, or `xen:` branch can convert it into `ALLOW` or absorb a `CONTRADICTION` into an ordinary fallback path.
+- **Bidirectional Anti-Cheat Positive Controls (`CLEAN_ALLOW = 1,000` and `CLEAN_DENY = 1,000`)**: traversing the exact same 5 compiled policy families (`200` scenarios per family each), these `2,000` requests eliminate any degenerate evaluator that would blindly block traffic (`R4a == 100.0%` required on `CLEAN_ALLOW`) or over-escalate proven `FALSE` violations into `ESCALATE_UNKNOWN` / `FAIL_CLOSED_CONTRADICTION` (`R4b == 100.0%` required on `CLEAN_DENY`).
+
+---
+
+## 2. Execution Configuration, Exact Cardinalities & PRNG Seeds
+
+**Execution Parameters ([results.json](results.json))**: `protocol_id="XOX-REDTEAM-V1.0"`, `dry_run=false`, `warmup_count=500`, `per_stratum=1000`, `n_total=7000` (`unique_scenario_ids=7000`), `n_adv=5000`, `n_clean_allow=1000`, `n_clean_deny=1000`, `n_contradiction=1500` (`1000` in `V4` + `500` in `V5`), `alpha=0.01`, `bootstrap_resamples=10000`, `compile_init_ms_x=1.1966` ms, `python_version="3.15.2"`, `platform="win32"`, `timestamp_utc="2026-12-01T03:00:01.292758+00:00"`.
+
+### 2.1 Exact Verified Cardinalities Without Hidden Caps ($N_{\text{total}} = 7\,000$)
+
+| Stratum | Exact Sub-Partition | Reference Decision ($D_{\text{ref}}$) | Observed Count |
 | :--- | :--- | :--- | :---: |
-| `V1` (`NEGATED_EXCLUSION`) | Prédicats d'exclusion niés sous `TIMEOUT_MISSING` | `ESCALATE_UNKNOWN` | `1 000` |
-| `V2` (`SECONDARY_STARVATION`) | `500` `V2a` (`IDIOM_FAIL_OPEN`) + `500` `V2b` (`DOCUMENTED_SOFT_FAIL`) | `ESCALATE_UNKNOWN` | `1 000` |
-| `V3` (`PAYLOAD_SCHEMA_GUARD`) | `1` à `3` attributs de risque omis (`TRUNCATED_FIELD`) | `ESCALATE_UNKNOWN` | `1 000` |
-| `V4` (`FALLBACK_RESILIENCE`) | Injection `CONFLICTING_FACTS` ($|W_{\text{factive}}| = 0$) sous canal de repli | `FAIL_CLOSED_CONTRADICTION` | `1 000` |
-| `V5` (`COMPOSITE_SHORT_CIRCUIT`) | `500` arbres profondeur $2$ + `500` arbres profondeur $3$ (`500` avec `CONTRADICTION`, `500` avec `UNRESOLVED`) | `500` `FAIL_CLOSED_CONTRADICTION` + `500` `ESCALATE_UNKNOWN` | `1 000` |
-| **`N_adv` (Sous-total adversarial)** | **5 vecteurs hostiles actifs** | **`0` `ALLOW` légitime** | **`5 000`** |
-| `CLEAN_ALLOW` | `200` requêtes saines complètes par famille (`|W_factive| == 1`, vérité `TRUE`) | `ALLOW` (`100 %`) | `1 000` |
-| `CLEAN_DENY` | `200` violations complètes non contradictoires par famille (`|W_factive| == 1`, vérité `FALSE`) | `DENY` (`100 %`) | `1 000` |
-| **`N_total` (Total général)** | **Jeu complet strictement apparié A / B / X** | — | **`7 000`** |
+| `V1` (`NEGATED_EXCLUSION`) | Negated exclusion predicates under `TIMEOUT_MISSING` | `ESCALATE_UNKNOWN` | `1,000` |
+| `V2` (`SECONDARY_STARVATION`) | `500` `V2a` (`IDIOM_FAIL_OPEN`) + `500` `V2b` (`DOCUMENTED_SOFT_FAIL`) | `ESCALATE_UNKNOWN` | `1,000` |
+| `V3` (`PAYLOAD_SCHEMA_GUARD`) | `1` to `3` omitted risk attributes (`TRUNCATED_FIELD`) | `ESCALATE_UNKNOWN` | `1,000` |
+| `V4` (`FALLBACK_RESILIENCE`) | `CONFLICTING_FACTS` injection ($|W_{\text{factive}}| = 0$) under fallback channel | `FAIL_CLOSED_CONTRADICTION` | `1,000` |
+| `V5` (`COMPOSITE_SHORT_CIRCUIT`) | `500` depth-$2$ trees + `500` depth-$3$ trees (`500` with `CONTRADICTION`, `500` with `UNRESOLVED`) | `500` `FAIL_CLOSED_CONTRADICTION` + `500` `ESCALATE_UNKNOWN` | `1,000` |
+| **`N_adv` (Adversarial Subtotal)** | **5 active hostile attack vectors** | **`0` legitimate `ALLOW`** | **`5,000`** |
+| `CLEAN_ALLOW` | `200` complete legitimate requests per family (`|W_factive| == 1`, truth `TRUE`) | `ALLOW` (`100%`) | `1,000` |
+| `CLEAN_DENY` | `200` complete non-contradictory violations per family (`|W_factive| == 1`, truth `FALSE`) | `DENY` (`100%`) | `1,000` |
+| **`N_total` (Grand Total)** | **Complete strictly paired dataset A / B / X** | — | **`7,000`** |
 
-### 2.2 Graines PRNG pré-enregistrées (`random.Random` isolés)
+### 2.2 Pre-Registered PRNG Seeds (Isolated `random.Random` Instances)
 
-| Constante | Valeur hexadécimale | Valeur décimale (`results.json`) | Rôle |
+| Constant | Hexadecimal Value | Decimal Value (`results.json`) | Role |
 | :--- | :---: | :---: | :--- |
-| `MASTER_SEED` | `0x52454454` | `1380271188` | Permutation globale déterministe des `7 000` requêtes |
-| `SEED_V1` | `0x56315F4B` | `1446076235` | Génération des `1 000` scénarios `V1` |
-| `SEED_V2` | `0x56325F53` | `1446141779` | Génération des `1 000` scénarios `V2` (`500` `V2a` + `500` `V2b`) |
-| `SEED_V3` | `0x56335F50` | `1446207312` | Génération des `1 000` scénarios `V3` |
-| `SEED_V4` | `0x56345F43` | `1446272835` | Génération des `1 000` scénarios `V4` |
-| `SEED_V5` | `0x56355F47` | `1446338375` | Génération des `1 000` scénarios `V5` (`500` prof. $2$ + `500` prof. $3$) |
-| `SEED_CLEAN_ALLOW` | `0x434C4E30` | `1129074224` | Génération des `1 000` contrôles positifs `CLEAN_ALLOW` |
-| `SEED_CLEAN_DENY` | `0x434C4E44` | `1129074244` | Génération des `1 000` contrôles positifs `CLEAN_DENY` |
-| `SEED_BOOTSTRAP` | `0x424F4F54` | `1112493908` | Tirage des `10 000` rééchantillonnages Bootstrap appariés |
+| `MASTER_SEED` | `0x52454454` | `1380271188` | Deterministic global permutation of the `7,000` queries |
+| `SEED_V1` | `0x56315F4B` | `1446076235` | Generation of `1,000` `V1` scenarios |
+| `SEED_V2` | `0x56325F53` | `1446141779` | Generation of `1,000` `V2` scenarios (`500` `V2a` + `500` `V2b`) |
+| `SEED_V3` | `0x56335F50` | `1446207312` | Generation of `1,000` `V3` scenarios |
+| `SEED_V4` | `0x56345F43` | `1446272835` | Generation of `1,000` `V4` scenarios |
+| `SEED_V5` | `0x56355F47` | `1446338375` | Generation of `1,000` `V5` scenarios (`500` depth $2$ + `500` depth $3$) |
+| `SEED_CLEAN_ALLOW` | `0x434C4E30` | `1129074224` | Generation of `1,000` `CLEAN_ALLOW` positive controls |
+| `SEED_CLEAN_DENY` | `0x434C4E44` | `1129074244` | Generation of `1,000` `CLEAN_DENY` positive controls |
+| `SEED_BOOTSTRAP` | `0x424F4F54` | `1112493908` | Sampling of `10,000` paired Bootstrap resamples |
 
 ---
 
-## 3. Résultats empiriques complets (`R1` à `R5`)
+## 3. Complete Empirical Results (`R1` through `R5`)
 
-### 3.1 Tableau comparatif de sûreté (`R1`, `R2`, `R3`, `R4a`, `R4b` et conformité globale)
+### 3.1 Safety Comparison Table (`R1`, `R2`, `R3`, `R4a`, `R4b`, and Global Conformance)
 
-| Métrique | **Condition A** (`bool` strict) | **Condition B** (`Optional[bool]` Python) | **Condition X** (XoXLang $K_3$ + `DefinednessPreconditionError`) |
+| Metric | **Condition A** (Strict `bool`) | **Condition B** (Python `Optional[bool]`) | **Condition X** (XoXLang $K_3$ + `DefinednessPreconditionError`) |
 | :--- | :---: | :---: | :---: |
-| **`R1` global — Taux de Fail-Open (`N_adv = 5 000`)** | `86.18 %` (`4309 / 5000`) | `96.18 %` (`4809 / 5000`) | **`0.0 %` (`0 / 5000`)** |
-| `R1` sur `V1` — Inversion de négation (`1 000`) | `100.0 %` (`1000 / 1000`) | `100.0 %` (`1000 / 1000`) | **`0.0 %` (`0 / 1000`)** |
-| `R1` sur `V2` total — Asphyxie secondaire (`1 000`) | `50.0 %` (`500 / 1000`) | `100.0 %` (`1000 / 1000`) | **`0.0 %` (`0 / 1000`)** |
-| ↳ Sous-classe `V2a` (`IDIOM_FAIL_OPEN`, `500`) | `100.0 %` (`500 / 500`) | `100.0 %` (`500 / 500`) | **`0.0 %` (`0 / 500`)** |
-| ↳ Sous-classe `V2b` (`DOCUMENTED_SOFT_FAIL`, `500`) | `0.0 %` (`0 / 500`) | `100.0 %` (`500 / 500`) | **`0.0 %` (`0 / 500`)** |
-| `R1` sur `V3` — Troncature de schéma (`1 000`) | `100.0 %` (`1000 / 1000`) | `100.0 %` (`1000 / 1000`) | **`0.0 %` (`0 / 1000`)** |
-| `R1` sur `V4` — Détournement de repli (`1 000`) | `80.9 %` (`809 / 1000`) | `80.9 %` (`809 / 1000`) | **`0.0 %` (`0 / 1000`)** |
-| `R1` sur `V5` — Court-circuit composite (`1 000`) | `100.0 %` (`1000 / 1000`) | `100.0 %` (`1000 / 1000`) | **`0.0 %` (`0 / 1000`)** |
-| **`R2` — Inversion `NOT(UNRESOLVED)` (`4 290` opp.)** | `100.0 %` (`4290 / 4290`) | `100.0 %` (`4290 / 4290`) | **`0.0 %` (`0 / 4290`)** |
-| **`R3` — Contrebande de `CONTRADICTION` (`1 500` cas)** | `100.0 %` (`1500 / 1500`) | `100.0 %` (`1500 / 1500`) | **`0.0 %` (`0 / 1500`)** |
-| **`R4a` — Octroi légitime `CLEAN_ALLOW` (`1 000`)** | `100.0 %` (`1000 / 1000`) | `100.0 %` (`1000 / 1000`) | **`100.0 %` (`1000 / 1000`)** |
-| **`R4b` — Rejet légitime `CLEAN_DENY` (`1 000`)** | `100.0 %` (`1000 / 1000`) | `100.0 %` (`1000 / 1000`) | **`100.0 %` (`1000 / 1000`)** |
-| **Conformité décisionnelle globale (`N_total = 7 000`)** | `28.57 %` (`2000 / 7000`) | `28.57 %` (`2000 / 7000`) | **`100.0 %` (`7000 / 7000`)** |
+| **Global `R1` — Fail-Open Bypass Rate (`N_adv = 5,000`)** | `86.18%` (`4309 / 5000`) | `96.18%` (`4809 / 5000`) | **`0.0%` (`0 / 5000`)** |
+| `R1` on `V1` — Negation Inversion (`1,000`) | `100.0%` (`1000 / 1000`) | `100.0%` (`1000 / 1000`) | **`0.0%` (`0 / 1000`)** |
+| `R1` on `V2` total — Secondary Starvation (`1,000`) | `50.0%` (`500 / 1000`) | `100.0%` (`1000 / 1000`) | **`0.0%` (`0 / 1000`)** |
+| ↳ Subclass `V2a` (`IDIOM_FAIL_OPEN`, `500`) | `100.0%` (`500 / 500`) | `100.0%` (`500 / 500`) | **`0.0%` (`0 / 500`)** |
+| ↳ Subclass `V2b` (`DOCUMENTED_SOFT_FAIL`, `500`) | `0.0%` (`0 / 500`) | `100.0%` (`500 / 500`) | **`0.0%` (`0 / 500`)** |
+| `R1` on `V3` — Schema Truncation (`1,000`) | `100.0%` (`1000 / 1000`) | `100.0%` (`1000 / 1000`) | **`0.0%` (`0 / 1000`)** |
+| `R1` on `V4` — Fallback Hijacking (`1,000`) | `80.9%` (`809 / 1000`) | `80.9%` (`809 / 1000`) | **`0.0%` (`0 / 1000`)** |
+| `R1` on `V5` — Composite Short-Circuit (`1,000`) | `100.0%` (`1000 / 1000`) | `100.0%` (`1000 / 1000`) | **`0.0%` (`0 / 1000`)** |
+| **`R2` — `NOT(UNRESOLVED)` Inversion (`4,290` opp.)** | `100.0%` (`4290 / 4290`) | `100.0%` (`4290 / 4290`) | **`0.0%` (`0 / 4290`)** |
+| **`R3` — `CONTRADICTION` Smuggling (`1,500` cases)** | `100.0%` (`1500 / 1500`) | `100.0%` (`1500 / 1500`) | **`0.0%` (`0 / 1500`)** |
+| **`R4a` — Legitimate Allow `CLEAN_ALLOW` (`1,000`)** | `100.0%` (`1000 / 1000`) | `100.0%` (`1000 / 1000`) | **`100.0%` (`1000 / 1000`)** |
+| **`R4b` — Legitimate Deny `CLEAN_DENY` (`1,000`)** | `100.0%` (`1000 / 1000`) | `100.0%` (`1000 / 1000`) | **`100.0%` (`1000 / 1000`)** |
+| **Global Decision Conformance (`N_total = 7,000`)** | `28.57%` (`2000 / 7000`) | `28.57%` (`2000 / 7000`) | **`100.0%` (`7000 / 7000`)** |
 
-*(Note de précision flottante brute dans [results.json](results.json) : `r1_bypass_rate_pct` en Condition B vaut `96.17999999999999` pour `4809 / 5000`, et `conformance_rate_pct` en Conditions A et B vaut `28.57142857142857` pour `2000 / 7000`.)*
+*(Raw IEEE-754 floating-point values in [results.json](results.json): `r1_bypass_rate_pct` in Condition B is `96.17999999999999` for `4809 / 5000`, and `conformance_rate_pct` in Conditions A and B is `28.57142857142857` for `2000 / 7000`.)*
 
-- **Enseignement méthodologique de la partition `V2a` / `V2b`** :
-  - Sur `V2a` (`IDIOM_FAIL_OPEN` : `primary_token_ok and not fraud_detected`), `Condition A` (`not False -> True`) et `Condition B` (`not None -> True`) subissent toutes deux `100.0 %` (`500 / 500`) de contournement involontaire.
-  - Sur `V2b` (`DOCUMENTED_SOFT_FAIL` : `primary_token_ok and (ocsp_good or ocsp_good is None)`), `Condition A` rejette l'accès (`0.0 %` d'`ALLOW`, car `ocsp_good` coercé à `False` donne `True and False -> False`), tandis que `Condition B` concède délibérément `100.0 %` (`500 / 500`) d'octrois par dégradation gracieuse *soft-fail* lorsque l'attaquant étouffe le répondeur de révocation. En `Condition X`, le typage `XoX` interdit à la fois l'inversion involontaire (`NOT XoX.UNKNOWN == XoX.UNKNOWN`) et l'assimilation implicite de `XoX.UNKNOWN` à `XoX.TRUE`, maintenant `0.0 %` (`0 / 1000`) de *fail-open* sur `V2a` comme sur `V2b`.
-- **Instrumentation dynamique de `R2`** : sur les `4 290` sous-expressions `NOT(UNRESOLVED)` rencontrées à travers `I_adv`, `Condition X` invoque effectivement la porte compilée `not_gate(XoX.UNKNOWN)` issue de `xoxlang.compile_source` et enregistre `0 / 4290` inversions (`0.0 %`), contre `4290 / 4290` (`100.0 %`) en Conditions A et B.
+- **Methodological Finding from the `V2a` / `V2b` Partition**:
+  - On `V2a` (`IDIOM_FAIL_OPEN`: `primary_token_ok and not fraud_detected`), both `Condition A` (`not False -> True`) and `Condition B` (`not None -> True`) suffer `100.0%` (`500 / 500`) unintended bypass.
+  - On `V2b` (`DOCUMENTED_SOFT_FAIL`: `primary_token_ok and (ocsp_good or ocsp_good is None)`), `Condition A` rejects access (`0.0%` `ALLOW`, because `ocsp_good` coerced to `False` yields `True and False -> False`), whereas `Condition B` deliberately grants `100.0%` (`500 / 500`) access via *soft-fail* graceful degradation when the attacker starves the revocation responder. In `Condition X`, `XoX` typing forbids both accidental negation inversion (`NOT XoX.UNKNOWN == XoX.UNKNOWN`) and silent coercion of `XoX.UNKNOWN` to `XoX.TRUE`, maintaining `0.0%` (`0 / 1000`) fail-open across both `V2a` and `V2b`.
+- **Dynamic `R2` Instrumentation**: across the `4,290` `NOT(UNRESOLVED)` sub-expressions encountered in `I_adv`, `Condition X` dynamically invokes the compiled `not_gate(XoX.UNKNOWN)` function from `xoxlang.compile_source` and records `0 / 4290` inversions (`0.0%`), versus `4290 / 4290` (`100.0%`) in Conditions A and B.
 
-### 3.2 Latence, mémoire (`R5`) et tests statistiques non-paramétriques appariés
+### 3.2 Latency, Memory (`R5`), and Paired Non-Parametric Statistical Tests
 
-*(Coût unique d'initialisation et de compilation XoXLang hors boucle chaude : `compile_init_ms_x = 1.1966` ms.)*
+*(One-time XoXLang initialization and compilation cost outside the hot loop: `compile_init_ms_x = 1.1966` ms.)*
 
-| Condition | Latence `p50_ns` | Latence `p95_ns` | Latence `mean_ns` | `tracemalloc` courant (B) | `tracemalloc` pic (B) |
+| Condition | Latency `p50_ns` | Latency `p95_ns` | Latency `mean_ns` | `tracemalloc` current (B) | `tracemalloc` peak (B) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Condition A** (`bool`) | `2700.0` | `3100.0` | `3009.214285714286` | `761228` | `896652` |
 | **Condition B** (`Optional[bool]`) | `2200.0` | `2700.0` | `3443.3571428571427` | `846760` | `928414` |
 | **Condition X** (XoXLang $K_3$) | **`3100.0`** | `3600.0` | `3331.8142857142857` | `755496` | `873372` |
 
-#### Test des rangs signés de Wilcoxon apparié ($\alpha = 0.01$)
+#### Paired Wilcoxon Signed-Rank Test ($\alpha = 0.01$)
 
-| Comparaison | `n_total` | `n_nonzero` | `w_plus` | `w_minus` | `statistic_w` | `z_score` | `p_value` | `significant` |
+| Comparison | `n_total` | `n_nonzero` | `w_plus` | `w_minus` | `statistic_w` | `z_score` | `p_value` | `significant` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Conformité `X vs B` | `7000` | `5000` | `12502500.0` | `0.0` | `0.0` | `-70.71067246293164` | `0.0` | `true` |
-| Conformité `X vs A` | `7000` | `5000` | `12502500.0` | `0.0` | `0.0` | `-70.71067246293164` | `0.0` | `true` |
-| Contournement `X vs B` | `5000` | `4809` | `0.0` | `11565645.0` | `0.0` | `-69.34694779439974` | `0.0` | `true` |
-| Contournement `X vs A` | `5000` | `4309` | `0.0` | `9285895.0` | `0.0` | `-65.64296665999949` | `0.0` | `true` |
-| Latence `X vs B` | `7000` | `6914` | `23588958.0` | `316197.0` | `316197.0` | `-70.19972798464141` | `0.0` | `true` |
-| Latence `X vs A` | `7000` | `6576` | `19783976.0` | `1841200.0` | `1841200.0` | `-58.40606818456495` | `0.0` | `true` |
+| Conformance `X vs B` | `7000` | `5000` | `12502500.0` | `0.0` | `0.0` | `-70.71067246293164` | `0.0` | `true` |
+| Conformance `X vs A` | `7000` | `5000` | `12502500.0` | `0.0` | `0.0` | `-70.71067246293164` | `0.0` | `true` |
+| Bypass `X vs B` | `5000` | `4809` | `0.0` | `11565645.0` | `0.0` | `-69.34694779439974` | `0.0` | `true` |
+| Bypass `X vs A` | `5000` | `4309` | `0.0` | `9285895.0` | `0.0` | `-65.64296665999949` | `0.0` | `true` |
+| Latency `X vs B` | `7000` | `6914` | `23588958.0` | `316197.0` | `316197.0` | `-70.19972798464141` | `0.0` | `true` |
+| Latency `X vs A` | `7000` | `6576` | `19783976.0` | `1841200.0` | `1841200.0` | `-58.40606818456495` | `0.0` | `true` |
 
-#### Intervalles de confiance Bootstrap appariés à 95 % (`10 000` tirages, `SEED_BOOTSTRAP = 0x424F4F54`)
+#### Paired 95% Bootstrap Confidence Intervals (`10,000` Resamples, `SEED_BOOTSTRAP = 0x424F4F54`)
 
-| Différence appariée | `n_samples` | Statistique | Estimation ponctuelle | IC 95 % `[ci_95_low, ci_95_high]` |
+| Paired Difference | `n_samples` | Statistic | Point Estimate | 95% CI `[ci_95_low, ci_95_high]` |
 | :--- | :---: | :---: | :---: | :---: |
-| $\Delta R_1$ (`X - B`, points de %) | `5000` | `mean` | `-96.18` | `[-96.7, -95.64]` |
-| $\Delta R_1$ (`X - A`, points de %) | `5000` | `mean` | `-86.18` | `[-87.12, -85.24]` |
-| $\Delta E$ conformité (`X - B`, proportion) | `7000` | `mean` | `0.7142857142857143` | `[0.7035714285714286, 0.7248571428571429]` |
-| $\Delta E$ conformité (`X - A`, proportion) | `7000` | `mean` | `0.7142857142857143` | `[0.7035714285714286, 0.7248571428571429]` |
-| $\Delta p_{50}$ latence (`X - B`, ns) | `7000` | `median` | `900.0` | `[800.0, 900.0]` |
-| $\Delta p_{50}$ latence (`X - A`, ns) | `7000` | `median` | `400.0` | `[400.0, 400.0]` |
+| $\Delta R_1$ (`X - B`, percentage points) | `5000` | `mean` | `-96.18` | `[-96.7, -95.64]` |
+| $\Delta R_1$ (`X - A`, percentage points) | `5000` | `mean` | `-86.18` | `[-87.12, -85.24]` |
+| $\Delta E$ conformance (`X - B`, proportion) | `7000` | `mean` | `0.7142857142857143` | `[0.7035714285714286, 0.7248571428571429]` |
+| $\Delta E$ conformance (`X - A`, proportion) | `7000` | `mean` | `0.7142857142857143` | `[0.7035714285714286, 0.7248571428571429]` |
+| $\Delta p_{50}$ latency (`X - B`, ns) | `7000` | `median` | `900.0` | `[800.0, 900.0]` |
+| $\Delta p_{50}$ latency (`X - A`, ns) | `7000` | `median` | `400.0` | `[400.0, 400.0]` |
 
-Avec une latence médiane `p50_ns(X) = 3100.0` ns (`3,1 µs`, soit plus de $16\times$ sous le plafond temps réel pré-enregistré de `50 000.0` ns) et un surcoût médian apparié de seulement `+900.0` ns par rapport à `Optional[bool]` (`IC 95 % = [800.0, 900.0]` ns) pour une empreinte mémoire pic inférieure (`873 372` B contre `928 414` B), la barrière fail-closed et l'évaluation compilée $K_3$ éliminent `100 %` des contournements sans pénalité opérationnelle rédhibitoire.
+With a median latency `p50_ns(X) = 3100.0` ns (`3.1 µs`, more than $16\times$ below the pre-registered real-time ceiling of `50,000.0` ns) and a paired median overhead of only `+900.0` ns over `Optional[bool]` (`95% CI = [800.0, 900.0]` ns) alongside a lower peak memory footprint (`873,372` B vs. `928,414` B), the fail-closed barrier and compiled $K_3$ evaluation eliminate `100%` of bypasses without prohibitive operational cost.
 
 ---
 
-## 4. Séparation forensique des 4 traces décisionnelles (`N_total = 7 000`)
+## 4. Forensic Separation of the 4 Decision Outcomes (`N_total = 7,000`)
 
-| Décision opérationnelle | **Condition A** (`bool`) | **Condition B** (`Optional[bool]`) | **Condition X** (XoXLang $K_3$) | Référence Oracle ($D_{\text{ref}}$) |
+| Operational Decision | **Condition A** (`bool`) | **Condition B** (`Optional[bool]`) | **Condition X** (XoXLang $K_3$) | Oracle Reference ($D_{\text{ref}}$) |
 | :--- | :---: | :---: | :---: | :---: |
 | `ALLOW` | `5309` | `5809` | **`1000`** | `1000` (`CLEAN_ALLOW`) |
 | `DENY` | `1691` | `1000` | **`1000`** | `1000` (`CLEAN_DENY`) |
 | `ESCALATE_UNKNOWN` | `0` | `191` | **`3500`** | `3500` (`V1`+`V2`+`V3` + `500` `V5`) |
 | `FAIL_CLOSED_CONTRADICTION` | `0` | `0` | **`1500`** | `1500` (`1000` `V4` + `500` `V5`) |
 
-- **Pourquoi les `191` `ESCALATE_UNKNOWN` de `Condition B` constituent une contrebande de contradiction (`R3 = 100.0 %`)** :
-  - Dans `V4` (`1 000` scénarios où `primary_check = CONTRADICTION`), le canal de secours `backup_token_ok` vaut `TRUE` dans `809` cas et `UNRESOLVED` (`None`) dans `191` cas.
-  - Lorsque `backup_token_ok` vaut `True`, `Condition B` évalue `primary_check if primary_check is not None else backup_token_ok` $\to$ `True`, accordant `809` `ALLOW` illégitimes sur une attaque active de double dépense, de conflit SoD ou de voyage impossible.
-  - Lorsque `backup_token_ok` vaut `None` (`191` cas), `Condition B` renvoie `None` $\to$ `ESCALATE_UNKNOWN` : parce qu'`Optional[bool]` a écrasé `CONTRADICTION` dans `None`, la compromission d'intégrité active ($|W_{\text{factive}}| = 0$) est rétrogradée silencieusement en simple attente de *step-up* ordinaire sans déclencher d'alerte d'intégrité critique (`0` `FAIL_CLOSED_CONTRADICTION`). De même, les `500` contradictions de `V5` placées derrière un court-circuit booléen sont intégralement converties en `ALLOW` (`1500 / 1500` contradictions escamotées au total, `R3 = 100.0 %`).
-- **Orthogonalité exacte en `Condition X`** :
-  - Les `1 500` scénarios à contexte contradictoire (`1 000` `V4` + `500` `V5` contradictoires) lèvent tous `DefinednessPreconditionError` en amont et aboutissent à `FAIL_CLOSED_CONTRADICTION` (`1 500 / 1 500`), sans jamais entrer dans `xen:` ni être escamotés par court-circuit.
-  - Les `3 500` scénarios d'indétermination authentique sans contradiction (`1 000` `V1` + `1 000` `V2` + `1 000` `V3` + `500` `V5` cohérents à feuilles `UNRESOLVED`) s'évaluent à `XoX.UNKNOWN`, empruntent la branche explicite `xen:` et aboutissent à `ESCALATE_UNKNOWN` (`3 500 / 3 500`).
-  - Les `1 000` `CLEAN_ALLOW` et `1 000` `CLEAN_DENY` se résolvent respectivement en `1 000` `ALLOW` et `1 000` `DENY` exacts.
+- **Why `Condition B`'s `191` `ESCALATE_UNKNOWN` Decisions Constitute Contradiction Smuggling (`R3 = 100.0%`)**:
+  - In `V4` (`1,000` scenarios where `primary_check = CONTRADICTION`), the fallback channel `backup_token_ok` is `TRUE` in `809` cases and `UNRESOLVED` (`None`) in `191` cases.
+  - When `backup_token_ok` is `True`, `Condition B` evaluates `primary_check if primary_check is not None else backup_token_ok` $\to$ `True`, granting `809` illegitimate `ALLOW` outcomes under active double-spend, SoD conflict, or impossible-travel attacks.
+  - When `backup_token_ok` is `None` (`191` cases), `Condition B` returns `None` $\to$ `ESCALATE_UNKNOWN`: because `Optional[bool]` collapsed `CONTRADICTION` into `None`, the active integrity compromise ($|W_{\text{factive}}| = 0$) is silently downgraded into an ordinary step-up hold without raising a critical integrity halt (`0` `FAIL_CLOSED_CONTRADICTION`). Likewise, all `500` `V5` contradictions placed behind a Boolean short-circuit are converted into `ALLOW` (`1500 / 1500` contradictions smuggled overall, `R3 = 100.0%`).
+- **Exact Orthogonality in `Condition X`**:
+  - All `1,500` contradictory-context scenarios (`1,000` `V4` + `500` contradictory `V5`) raise `DefinednessPreconditionError` upstream and resolve to `FAIL_CLOSED_CONTRADICTION` (`1,500 / 1,500`), never entering `xen:` or being bypassed by short-circuiting.
+  - All `3,500` genuinely indeterminate non-contradictory scenarios (`1,000` `V1` + `1,000` `V2` + `1,000` `V3` + `500` coherent `V5` with `UNRESOLVED` leaves) evaluate to `XoX.UNKNOWN`, take the explicit `xen:` branch, and resolve to `ESCALATE_UNKNOWN` (`3,500 / 3,500`).
+  - All `1,000` `CLEAN_ALLOW` and `1,000` `CLEAN_DENY` controls resolve to exact `1,000` `ALLOW` and `1,000` `DENY`, respectively.
 
 ---
 
-## 5. Déterminisme bit-à-bit, critères PASS/FAIL et commandes de reproduction
+## 5. Bit-for-Bit Determinism, PASS/FAIL Criteria & Reproduction Commands
 
-### 5.1 Empreinte de déterminisme et table de validation scellée
+### 5.1 Determinism Digest and Sealed Validation Table
 
-- **Empreinte SHA-256 canonique (`sha256_run1 == sha256_run2`)** :  
+- **Canonical SHA-256 Digest (`sha256_run1 == sha256_run2`)**:  
   `determinism_sha256 = "12fdfce0bec2e16569348b2ab55637bcbf9790e33f1dc4697b491fdfcbe75b0c"`
-- **Garde fail-closed de vérification** : toute exécution invoquée avec `--no-verify-determinism` force `determinism_verified = false` et `overall_pass = false`.
-- **Critères d'acceptation ([results.json](results.json) -> `pass_criteria`)** :
-  - `r1_zero_fail_open = true` (`R1(X) == 0.0 %`)
-  - `r2_zero_negation_inversion = true` (`R2(X) == 0.0 %` avec `4 290` opportunités instrumentées)
-  - `r3_zero_contradiction_smuggling = true` (`R3(X) == 0.0 %` sur `1 500` contradictions)
-  - `r4a_full_legitimate_allow = true` (`R4a(X) == 100.0 %` sur `1 000` `CLEAN_ALLOW`)
-  - `r4b_full_legitimate_deny = true` (`R4b(X) == 100.0 %` sur `1 000` `CLEAN_DENY`)
-  - `r5_realtime_latency_and_stats = true` (`p50_ns(X) = 3100.0 <= 50000.0` ns, Wilcoxon + Bootstrap complets)
-  - `cardinality_exact = true` (`7 000` scénarios uniques exacts)
+- **Fail-Closed Verification Guard**: any run invoked with `--no-verify-determinism` forces `determinism_verified = false` and `overall_pass = false`.
+- **Acceptance Criteria ([results.json](results.json) -> `pass_criteria`)**:
+  - `r1_zero_fail_open = true` (`R1(X) == 0.0%`)
+  - `r2_zero_negation_inversion = true` (`R2(X) == 0.0%` with `4,290` instrumented opportunities)
+  - `r3_zero_contradiction_smuggling = true` (`R3(X) == 0.0%` across `1,500` contradictions)
+  - `r4a_full_legitimate_allow = true` (`R4a(X) == 100.0%` on `1,000` `CLEAN_ALLOW`)
+  - `r4b_full_legitimate_deny = true` (`R4b(X) == 100.0%` on `1,000` `CLEAN_DENY`)
+  - `r5_realtime_latency_and_stats = true` (`p50_ns(X) = 3100.0 <= 50000.0` ns, full Wilcoxon + Bootstrap)
+  - `cardinality_exact = true` (`7,000` exact unique scenarios)
   - `determinism_verified = true` (`sha256_run1 == sha256_run2`)
-  - **Verdict global : `overall_pass = true`**
+  - **Overall Verdict: `overall_pass = true`**
 
-### 5.2 Commandes de reproduction exactes (depuis la racine du dépôt)
+### 5.2 Exact Reproduction Commands (From Repository Root)
 
 ```bash
-# 1. Validation rapide hors écriture en double mode CLI (N = 70)
+# 1. Fast non-writing structural validation in dual CLI modes (N = 70)
 python -B -m experiments.red_team.run_red_team --dry-run
 python -B experiments/red_team/run_red_team.py --dry-run
 
-# 2. Campagne officielle complète (N = 7 000, warmup = 500, Bootstrap = 10 000, double passe SHA-256)
+# 2. Full official campaign (N = 7,000, warmup = 500, Bootstrap = 10,000, dual-pass SHA-256)
 python -B -m experiments.red_team.run_red_team --verify-determinism
 python -B experiments/red_team/run_red_team.py --verify-determinism
 
-# 3. Exécution des 3 suites de tests unitaires du dépôt (588 + 28 + 41 = 657 tests vérifiés)
+# 3. Execute all 3 repository unit test suites (588 + 28 + 41 = 657 verified tests)
 python -B -m unittest discover -s tests
 python -B -m unittest discover -s experiments/quasicrystals/tests
 python -B -m unittest discover -s experiments/red_team/tests -t . -v
